@@ -59,16 +59,6 @@
 
 <br>
 
-## 🚀 GitHub Pages로 공개하기
-
-1. 이 폴더의 파일을 저장소 맨 위(루트)에 올립니다.
-2. 저장소 **Settings → Pages**에서 아래처럼 선택하고 저장합니다.
-   - Source: **Deploy from a branch**
-   - Branch: **main** / 폴더: **/ (root)**
-3. 1~2분 뒤 `https://<사용자이름>.github.io/<저장소이름>/`으로 접속하면 목차가 열립니다.
-
-<br>
-
 ## 📁 파일 구성
 
 ```
