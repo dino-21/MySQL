@@ -1,0 +1,1275 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>MySQL Step 2 · dino의 쇼핑으로 배우는 정규화와 JOIN</title>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/pretendard@1.3.9/dist/web/static/pretendard.min.css">
+<style>
+  :root{
+    --bg:#f6f7fb; --paper:#ffffff; --ink:#1d2130; --muted:#4f5566; --line:#e2e5ee;
+    --green:#1f7a4d; --green-soft:#e6f3ec; --red:#b3261e; --red-soft:#fdecea;
+    --amber:#8a5a00; --amber-soft:#fdf4e3; --blue:#2b5fb0; --blue-soft:#e8f0fb;
+    --main:#2b5fb0; --code-bg:#1d2130; --code-ink:#e8eaf2;
+  }
+  *{box-sizing:border-box;-webkit-print-color-adjust:exact;print-color-adjust:exact}
+  html{scroll-behavior:smooth}
+  body{margin:0;font-family:Pretendard,-apple-system,"Apple SD Gothic Neo","Malgun Gothic",sans-serif;
+       background:var(--bg);color:var(--ink);line-height:1.75;font-size:16px}
+  .layout{display:grid;grid-template-columns:270px 1fr;min-height:100vh}
+  nav.toc{position:sticky;top:0;height:100vh;overflow-y:auto;background:var(--paper);border-right:1px solid var(--line);padding:28px 18px}
+  nav.toc .brand{font-weight:800;font-size:18px;margin-bottom:4px}
+  nav.toc .sub{color:var(--muted);font-size:13px;margin-bottom:14px}
+  nav.toc a{display:block;color:var(--ink);text-decoration:none;padding:6px 10px;border-radius:8px;font-size:14px;
+            border-left:3px solid transparent;transition:background .15s,color .15s}
+  nav.toc a:hover{background:var(--blue-soft);color:var(--main)}
+  nav.toc a.active{background:var(--main);color:#fff;font-weight:700;border-left-color:#173a70}
+  nav.toc a.done{color:var(--muted)}
+  nav.toc a.done::after{content:" ✓";color:var(--green);font-size:12px}
+  nav.toc .grp{font-size:12px;font-weight:700;color:var(--muted);margin:16px 10px 4px;letter-spacing:.04em}
+  .progress{height:6px;background:var(--line);border-radius:99px;overflow:hidden;margin:0 10px 14px}
+  .progress span{display:block;height:100%;width:0;background:var(--main);transition:width .1s}
+  main{max-width:940px;padding:48px 48px 120px}
+  header.hero{background-color:#2b5fb0;background-image:linear-gradient(135deg,#173a70 0%,#2b5fb0 55%,#2f9e64 130%);color:#fff;border-radius:20px;padding:40px;margin-bottom:40px}
+  header.hero .tag{display:inline-block;background:rgba(255,255,255,.18);padding:4px 12px;border-radius:999px;font-size:13px;font-weight:600}
+  header.hero h1{margin:14px 0 8px;font-size:31px;line-height:1.35}
+  header.hero p{margin:0;opacity:.92}
+  section{background:var(--paper);border:1px solid var(--line);border-radius:16px;padding:32px 36px;margin-bottom:28px;scroll-margin-top:20px}
+  h2{font-size:23px;margin:0 0 6px;display:flex;align-items:center;gap:10px}
+  h2 .num{background:var(--main);color:#fff;border-radius:8px;font-size:14px;padding:2px 10px;flex-shrink:0}
+  h3{font-size:18px;margin:28px 0 8px}
+  .lead{color:var(--muted);margin-top:0}
+  table{border-collapse:collapse;width:100%;margin:14px 0;font-size:14px}
+  th,td{border:1px solid var(--line);padding:8px 11px;text-align:left;vertical-align:top}
+  th{background:#f0f2f7;font-weight:700}
+  td code,p code,li code,div code{background:#eef0f5;padding:1px 6px;border-radius:5px;font-size:.92em}
+  .result th{background:#e6ecf7}
+  .result td.hl{background:#fff6d6;font-weight:600}
+  .result td.null{color:#a0a6b5;font-style:italic}
+  .result tr.gone td{background:var(--red-soft);color:#9a3b35}
+  .wide{overflow-x:auto}
+  .codebox{position:relative;margin:14px 0}
+  pre{background:var(--code-bg);color:var(--code-ink);padding:18px 20px;border-radius:12px;overflow-x:auto;
+      font-family:"JetBrains Mono",Consolas,"D2Coding",monospace;font-size:14px;line-height:1.65;margin:0}
+  pre .c{color:#8a92a8} pre .k{color:#8fc3ff;font-weight:600} pre .s{color:#f3c47a} pre .n{color:#9fe0b8}
+  .copy{position:absolute;top:10px;right:10px;background:rgba(255,255,255,.12);color:#fff;border:0;border-radius:6px;padding:4px 10px;font-size:12px;cursor:pointer;font-family:inherit}
+  .copy:hover{background:rgba(255,255,255,.25)}
+  .box{border-radius:12px;padding:14px 18px;margin:16px 0;border-left:5px solid}
+  .box.tip{background:var(--green-soft);border-color:var(--green)}
+  .box.warn{background:var(--red-soft);border-color:var(--red)}
+  .box.note{background:var(--amber-soft);border-color:var(--amber)}
+  .box.ai{background:var(--blue-soft);border-color:var(--blue)}
+  .box b.t{display:block;margin-bottom:4px}
+  .grid2{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+  .card{border:1px solid var(--line);border-radius:12px;padding:16px 18px;background:#fbfcfe}
+  .card h4{margin:0 0 6px;font-size:16px}
+  /* 조인 도형 */
+  .venns{display:grid;grid-template-columns:repeat(3,1fr);gap:14px;margin:18px 0}
+  .venn{border:1px solid var(--line);border-radius:14px;padding:12px 14px;background:#fbfcfe;position:relative}
+  .venn svg{width:100%;height:auto;display:block}
+  .venn h4{margin:6px 0 2px;font-size:15px}
+  .venn p{margin:0;font-size:13px;color:var(--muted);line-height:1.55}
+  .venn .cnt{display:inline-block;margin-top:6px;font-size:12px;font-weight:700;background:#eef0f5;border-radius:6px;padding:1px 8px}
+  .venn.ours{border:2.5px solid var(--main);background:var(--blue-soft)}
+  .venn .badge{position:absolute;top:-11px;right:12px;background:var(--main);color:#fff;font-size:12px;font-weight:700;border-radius:999px;padding:2px 10px}
+  /* 행 짝짓기 */
+  .match{display:grid;grid-template-columns:1fr 1.4fr;gap:16px;align-items:start}
+  .match table{font-size:13px;margin:6px 0}
+  .c1{background:#dff1e6}.c2{background:#e3ecfb}.c3{background:#fbe8f0}.c4{background:#fff1cf}
+  .c5{background:#ece3fb}.c6{background:#d9f2f4}.c7{background:#fde6d8}
+  .nomatch td{color:#5a6070;background:#f6f6f8}
+  .lg{font-size:13px;color:var(--muted)}
+  /* 관계 다이어그램 */
+  .rel{display:flex;align-items:center;justify-content:center;gap:0;flex-wrap:wrap;margin:18px 0}
+  .ent{border:2px solid var(--main);border-radius:12px;background:#fff;min-width:210px;overflow:hidden}
+  .ent .hd{background:var(--main);color:#fff;font-weight:800;padding:6px 12px;font-size:14px}
+  .ent .bd{padding:8px 12px;font-size:13px;line-height:1.8}
+  .ent .pk{color:var(--amber);font-weight:700}
+  .ent .fk{color:var(--green);font-weight:700}
+  .link{display:flex;flex-direction:column;align-items:center;padding:0 10px;font-size:13px;color:var(--muted);font-weight:700}
+  .link .line{width:90px;height:2px;background:var(--ink);margin:6px 0;position:relative}
+  .flow{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin:14px 0}
+  .flow .st{background:var(--blue-soft);border:1px solid #c5d5f0;border-radius:10px;padding:8px 12px;font-weight:700;font-size:14px}
+  .flow .ar{color:var(--muted)}
+  details{border:1px solid var(--line);border-radius:10px;padding:10px 14px;margin:10px 0;background:#fbfcfe}
+  details summary{cursor:pointer;font-weight:700}
+  .check li{list-style:none;margin-left:-20px}
+  .check li::before{content:"☐ ";color:var(--main);font-weight:800}
+  .arrowdown{text-align:center;font-size:22px;color:var(--muted);margin:4px 0}
+  /* 다이어그램 공통 */
+  .diagram{border:1px dashed #c5d0e6;border-radius:14px;background:#fafbfe;padding:18px;margin:18px 0}
+  .diagram .cap{font-size:13px;font-weight:700;color:var(--main);margin-bottom:10px}
+  .diagram svg{width:100%;height:auto;display:block}
+  .nf{display:grid;grid-template-columns:1fr auto 1fr auto 1fr auto 1fr;gap:6px;align-items:center}
+  .nf .stage{display:flex;flex-direction:column;gap:6px;align-items:stretch}
+  .nf .lbl{text-align:center;font-weight:800;font-size:13px;padding:3px 0;border-radius:8px;background:#e6ecf7;color:var(--main)}
+  .nf .lbl.bad{background:var(--red-soft);color:var(--red)}
+  .nf .arr{font-size:20px;color:var(--muted);text-align:center}
+  .mini{border:1.5px solid var(--main);border-radius:8px;background:#fff;font-size:11.5px;line-height:1.5;overflow:hidden}
+  .mini .h{background:var(--main);color:#fff;font-weight:700;padding:2px 8px}
+  .mini .b{padding:4px 8px}
+  .mini.red{border-color:var(--red)} .mini.red .h{background:var(--red)}
+  .mini.grn{border-color:var(--green)} .mini.grn .h{background:var(--green)}
+  .mini .x{color:var(--red);font-weight:700}
+  .nf .why{font-size:11.5px;color:var(--muted);text-align:center;line-height:1.45}
+  .pipe{display:flex;align-items:stretch;gap:6px;flex-wrap:wrap}
+  .pipe .p{flex:1;min-width:120px;border:1.5px solid var(--main);border-radius:10px;background:#fff;padding:8px 10px;font-size:13px}
+  .pipe .p b{display:block;color:var(--main)}
+  .pipe .p .rows{display:inline-block;margin-top:4px;background:#eef0f5;border-radius:6px;padding:0 6px;font-size:12px;font-weight:700}
+  .pipe .a{display:flex;align-items:center;color:var(--muted);font-size:18px}
+  .vw{display:grid;grid-template-columns:1fr auto 1.1fr auto .8fr;gap:10px;align-items:center}
+  .vw .col{display:flex;flex-direction:column;gap:8px}
+  .vw .glass{border:2.5px dashed var(--main);border-radius:12px;background:var(--blue-soft);padding:10px 12px;font-size:12.5px}
+  .vw .glass b{color:var(--main)}
+  .vw .person{text-align:center;font-size:13px}
+  .vw .person .ic{font-size:34px;line-height:1}
+  .hide{color:#6b7282;text-decoration:line-through}
+  .orph{display:grid;grid-template-columns:1fr 1fr;gap:28px}
+  @media (max-width:960px){.nf{grid-template-columns:1fr}.nf .arr{transform:rotate(90deg)}.vw{grid-template-columns:1fr}.vw .arr{transform:rotate(90deg);text-align:center}.orph{grid-template-columns:1fr}}
+  footer{color:var(--muted);text-align:center;font-size:13px;margin-top:40px}
+  @media (max-width:960px){.layout{grid-template-columns:minmax(0,1fr)}main{min-width:0}table{display:block;overflow-x:auto}nav.toc{position:static;height:auto}main{padding:24px 14px 80px}section{padding:24px 18px}.grid2,.match{grid-template-columns:1fr}.venns{grid-template-columns:1fr 1fr}}
+  @media print{nav.toc,.copy{display:none}.layout{display:block}section{break-inside:avoid-page}}
+</style>
+<style id="sitenav-css">
+.site-home{position:fixed;right:18px;bottom:18px;z-index:50;background:#1d2130;color:#fff;text-decoration:none;border-radius:999px;padding:9px 16px;font-size:14px;font-weight:700;box-shadow:0 4px 14px rgba(0,0,0,.25);font-family:Pretendard,"Malgun Gothic",sans-serif}
+.site-home:hover{background:#000}
+.site-pager{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin:28px 0 8px;font-family:Pretendard,"Malgun Gothic",sans-serif}
+.site-pager a{display:block;border:1px solid #d9dde6;background:#fff;border-radius:14px;padding:12px 16px;text-decoration:none;color:#1d2130}
+.site-pager a:hover{border-color:#1d2130}
+.site-pager small{display:block;color:#4f5566;font-size:12.5px}
+.site-pager b{font-size:15px}
+.site-pager .next{text-align:right;grid-column:2}
+.toc-home{display:block;margin:0 0 10px;font-size:13px;font-weight:700;text-decoration:none;color:#4f5566}
+.toc-home:hover{text-decoration:underline}
+@media print{.site-home,.site-pager,.toc-home{display:none}}
+</style>
+<style id="dl-css">
+.dl-bar{display:flex;flex-wrap:wrap;align-items:center;gap:8px;background:#fff;border:1px dashed #9aa3b8;border-radius:14px;padding:12px 16px;margin:0 0 24px;font-family:Pretendard,"Malgun Gothic",sans-serif;font-size:14px}
+.dl-bar b{margin-right:4px}
+.dl-bar a{display:inline-flex;align-items:center;gap:6px;background:#1d2130;color:#fff;text-decoration:none;border-radius:999px;padding:5px 14px;font-weight:700;font-size:13.5px}
+.dl-bar a:hover{background:#000}
+.dl-bar small{color:#4f5566;flex-basis:100%}
+@media print{.dl-bar{display:none}}
+</style>
+</head>
+<body>
+<a class="site-home" href="index.html" title="전체 목차">🏠 전체 목차</a>
+<div class="layout">
+
+<nav class="toc">
+  <a class="toc-home" href="index.html">← 전체 목차</a>
+  <div class="brand">🛒 MySQL Step 2</div>
+  <div class="sub">dino의 쇼핑으로 배우는 정규화 &amp; JOIN</div>
+  <div class="progress" aria-hidden="true"><span id="progressBar"></span></div>
+  <div class="grp">개념</div>
+  <a href="#s0">0. 오늘의 시나리오</a>
+  <a href="#s1">1. 표 하나에 다 넣으면?</a>
+  <a href="#s2">2. 정규화 · 제1정규형</a>
+  <a href="#s3">3. 제2정규형</a>
+  <a href="#s4">4. 제3정규형</a>
+  <a href="#s5">5. 기본키 · 외래키 · 관계</a>
+  <div class="grp">실습 준비</div>
+  <a href="#s6">6. gmarketDB 만들기</a>
+  <a href="#s7">7. 회원 테이블 · dino 가입</a>
+  <a href="#s8">8. 구매 테이블 · dino 쇼핑</a>
+  <a href="#s9">9. 두 테이블 CRUD 복습</a>
+  <div class="grp">JOIN</div>
+  <a href="#s10">10. JOIN 종류 한눈에 보기</a>
+  <a href="#s11">11. INNER JOIN 실습</a>
+  <a href="#s12">12. 원하는 열만 · 별칭</a>
+  <a href="#s13">13. 집계 · 상위 3명 찾기</a>
+  <div class="grp">활용</div>
+  <a href="#s14">14. 뷰(VIEW)</a>
+  <a href="#s15">15. 조회 결과로 테이블 만들기</a>
+  <a href="#s16">16. dino가 탈퇴하면?</a>
+  <a href="#s17">17. 정리하기</a>
+  <div class="grp">마무리</div>
+  <a href="#s18">18. AI와 함께 JOIN 쓰기</a>
+  <a href="#s19">19. 연습 문제</a>
+  <a href="#s20">20. 체크리스트</a>
+</nav>
+
+<main>
+
+<header class="hero">
+  <span class="tag">MySQL · Step 2</span>
+  <h1>dino가 회원가입하고 쇼핑을 했다<br>정규화와 INNER JOIN 이해하기</h1>
+  <p>G마켓 같은 오픈마켓에서는 회원 정보와 구매 기록을 서로 다른 테이블에 저장합니다. 왜 나눠서 저장하는지(정규화), 나눈 테이블을 어떻게 다시 합쳐 보는지(JOIN)를 배웁니다.</p>
+</header>
+<div class="dl-bar"><b>📥 이 단계 소스 받기</b><a href="src/userTBL_DB.sql" download>⬇ userTBL_DB.sql</a><a href="src/buyTBL_DB.sql" download>⬇ buyTBL_DB.sql</a><small>Workbench에서 <b>File → Open SQL Script</b>로 열고, 수업 순서대로 한 줄씩 <code>Ctrl + Enter</code>로 실행하세요.</small></div>
+
+
+
+
+
+<!-- 0 -->
+<section id="s0">
+  <h2><span class="num">0</span><span>오늘의 시나리오</span></h2>
+  <p class="lead">오픈마켓 <b>gmarket</b>에 새 회원 <b>dino(홍길동)</b>가 가입했습니다. dino는 가입하자마자 수박과 김치를 샀습니다. 다른 회원들도 라면, 노트북, 고양이 사료 등을 샀습니다.</p>
+  <div class="flow">
+    <span class="st">① dino 회원가입<br><small>userTBL에 저장</small></span><span class="ar">→</span>
+    <span class="st">② dino 쇼핑<br><small>buyTBL에 저장</small></span><span class="ar">→</span>
+    <span class="st">③ 판매자: “누가 무엇을 샀고<br>어디로 배송하지?”</span><span class="ar">→</span>
+    <span class="st">④ 두 테이블을 합쳐 보기<br><small>= JOIN</small></span>
+  </div>
+  <p>판매자가 택배를 보내려면 <b>구매 기록(상품, 수량)</b>과 <b>회원 정보(주소)</b>가 함께 필요합니다. 그런데 이 둘은 서로 다른 테이블에 있습니다.</p>
+  <div class="grid2">
+    <div class="card"><h4>👤 userTBL (회원)</h4>아이디, 비밀번호, 이름, 성별, 전화번호, 이메일, <b>주소</b></div>
+    <div class="card"><h4>🧾 buyTBL (구매)</h4>아이디, 주문일, 주문상세번호, 상품코드, <b>상품명, 가격, 수량</b></div>
+  </div>
+  <p>오늘의 질문은 두 가지입니다.</p>
+  <ol>
+    <li><b>왜</b> 처음부터 한 테이블에 저장하지 않고 나눴을까? → <b>정규화</b></li>
+    <li>나눠진 두 테이블을 <b>어떻게</b> 다시 합쳐서 볼까? → <b>JOIN</b></li>
+  </ol>
+</section>
+
+<!-- 1 -->
+<section id="s1">
+  <h2><span class="num">1</span><span>표 하나에 다 넣으면 안 될까?</span></h2>
+  <p class="lead">엑셀처럼 회원 정보와 구매 기록을 표 하나에 몰아서 적어 봅시다.</p>
+  <table class="result">
+    <tr><th>아이디</th><th>이름</th><th>주소</th><th>상품명</th><th>수량</th></tr>
+    <tr><td>dino</td><td>홍길동</td><td>경기도 안산시 사동</td><td>수박</td><td>1</td></tr>
+    <tr><td>dino</td><td>홍길동</td><td>경기도 안산시 사동</td><td>김치</td><td>1</td></tr>
+    <tr><td>tree</td><td>이순신</td><td>여수시 오동도로 61</td><td>수박쥬스</td><td>1</td></tr>
+    <tr><td>tree</td><td>이순신</td><td>여수시 오동도로 61</td><td>페브리즈</td><td>1</td></tr>
+    <tr><td>tree</td><td>이순신</td><td>여수시 오동도로 61</td><td>치약</td><td>1</td></tr>
+  </table>
+  <p>얼핏 편해 보이지만, 같은 이름과 주소가 계속 <b>반복</b>됩니다. 이 반복 때문에 세 가지 문제가 생깁니다. 이를 <b>이상 현상(Anomaly)</b>이라고 부릅니다.</p>
+  <table>
+    <tr><th>이상 현상</th><th>상황</th><th>무슨 문제?</th></tr>
+    <tr><td><b>수정 이상</b></td><td>dino가 제주도로 이사</td><td>dino의 행을 <b>전부</b> 고쳐야 함. 하나라도 빠뜨리면 주소가 두 개가 되어 어디로 배송할지 모름</td></tr>
+    <tr><td><b>삽입 이상</b></td><td>가입만 하고 아직 아무것도 안 산 회원</td><td>상품명 칸이 비어 있는 이상한 행을 넣어야 함</td></tr>
+    <tr><td><b>삭제 이상</b></td><td>dino가 김치 주문을 취소해서 행 삭제</td><td>마지막 구매 기록까지 지우면 <b>dino의 회원 정보도 같이 사라짐</b></td></tr>
+  </table>
+  <div class="box tip"><b class="t">해결 방법</b>반복되는 정보를 떼어 내서 <b>주제별로 테이블을 나누는 것</b>, 이것이 바로 <b>정규화(Normalization)</b>입니다.</div>
+</section>
+
+<!-- 2 -->
+<section id="s2">
+  <h2><span class="num">2</span><span>정규화 · 제1정규형 (1NF)</span></h2>
+  <p class="lead"><b>정규화</b>: 데이터의 중복을 줄이고 이상 현상이 생기지 않도록 테이블을 알맞게 나누는 과정입니다. 단계별로 제1, 제2, 제3정규형이 있습니다.</p>
+  <div class="box note"><b class="t">제1정규형 규칙</b>한 칸에는 <b>값이 딱 하나만</b> 들어가야 한다. (원자값)</div>
+  <p><b>❌ 정규화 전</b> · 한 칸에 상품 여러 개를 쉼표로 적었습니다.</p>
+  <table class="result">
+    <tr><th>아이디</th><th>이름</th><th>주소</th><th>구매 상품</th></tr>
+    <tr><td>dino</td><td>홍길동</td><td>경기도 안산시 사동</td><td class="hl">수박, 김치</td></tr>
+    <tr><td>tree</td><td>이순신</td><td>여수시 오동도로 61</td><td class="hl">수박쥬스, 페브리즈, 치약</td></tr>
+  </table>
+  <ul>
+    <li>“치약 산 사람”을 찾으려면 글자 속을 뒤져야 합니다.</li>
+    <li>상품마다 수량과 가격을 따로 적을 자리가 없습니다.</li>
+  </ul>
+  <p><b>✅ 제1정규형</b> · 한 칸에 하나씩, 상품마다 한 행으로 나눕니다.</p>
+  <table class="result">
+    <tr><th>아이디</th><th>이름</th><th>주소</th><th>상품코드</th><th>상품명</th><th>수량</th></tr>
+    <tr><td>dino</td><td>홍길동</td><td>경기도 안산시 사동</td><td>WMELON001</td><td>수박</td><td>1</td></tr>
+    <tr><td>dino</td><td>홍길동</td><td>경기도 안산시 사동</td><td>KIMCHI001</td><td>김치</td><td>1</td></tr>
+    <tr><td>tree</td><td>이순신</td><td>여수시 오동도로 61</td><td>WMELON002</td><td>수박쥬스</td><td>1</td></tr>
+    <tr><td>tree</td><td>이순신</td><td>여수시 오동도로 61</td><td>AIRFRESHENER001</td><td>페브리즈</td><td>1</td></tr>
+    <tr><td>tree</td><td>이순신</td><td>여수시 오동도로 61</td><td>TOOTHPASTE001</td><td>치약</td><td>1</td></tr>
+  </table>
+  <p>검색은 쉬워졌지만, 1장에서 본 <b>이름·주소 반복 문제는 아직 그대로</b>입니다. 다음 단계로 갑니다.</p>
+</section>
+
+<!-- 3 -->
+<section id="s3">
+  <h2><span class="num">3</span><span>제2정규형 (2NF)</span></h2>
+  <div class="box note"><b class="t">제2정규형 규칙</b>제1정규형을 만족하고, 모든 컬럼이 기본키 <b>전체</b>에 의존해야 한다. 기본키의 <b>일부에만</b> 의존하는 컬럼(부분 종속)은 떼어 낸다.</div>
+  <p>앞의 표에서 한 행을 구별하려면 <b>아이디 + 상품코드</b> 두 개가 필요합니다. (dino도 여러 행, 수박도 여러 사람이 사니까요.) 이렇게 두 컬럼을 묶은 것이 이 표의 기본키입니다.</p>
+  <p>이제 각 컬럼이 무엇에 따라 정해지는지 따져 봅니다.</p>
+  <table>
+    <tr><th>컬럼</th><th>무엇만 알면 정해지나?</th><th>판정</th></tr>
+    <tr><td>이름, 주소</td><td><b>아이디</b>만 알면 정해짐 (상품과 무관)</td><td>❌ 기본키 일부에만 의존 → 분리</td></tr>
+    <tr><td>수량</td><td>아이디 + 상품코드 <b>둘 다</b> 알아야 정해짐</td><td>✅ 기본키 전체에 의존</td></tr>
+  </table>
+  <p><b>✅ 제2정규형</b> · 회원에 대한 정보와 구매에 대한 정보를 나눕니다.</p>
+  <div class="grid2">
+    <div>
+      <b>userTBL (회원)</b>
+      <table class="result">
+        <tr><th>userID 🔑</th><th>name</th><th>address</th></tr>
+        <tr><td>dino</td><td>홍길동</td><td>경기도 안산시 사동</td></tr>
+        <tr><td>tree</td><td>이순신</td><td>여수시 오동도로 61</td></tr>
+      </table>
+    </div>
+    <div>
+      <b>buyTBL (구매)</b>
+      <table class="result">
+        <tr><th>주문상세번호 🔑</th><th>userID</th><th>상품명</th><th>수량</th></tr>
+        <tr><td>1</td><td>dino</td><td>수박</td><td>1</td></tr>
+        <tr><td>5</td><td>dino</td><td>김치</td><td>1</td></tr>
+        <tr><td>2</td><td>tree</td><td>수박쥬스</td><td>1</td></tr>
+      </table>
+    </div>
+  </div>
+  <p>이제 dino가 이사하면 userTBL의 <b>한 칸만</b> 고치면 됩니다. 아무것도 안 산 회원도 userTBL에 저장할 수 있고, 주문을 지워도 회원 정보는 남습니다. 1장의 이상 현상이 모두 해결됐습니다.</p>
+  <div class="box tip"><b class="t">연결 고리 userID</b>나눌 때 buyTBL에 <b>userID</b>를 남겨 둔 것이 중요합니다. 이 값이 있어야 “이 구매는 누구의 것인지”를 다시 찾아갈 수 있습니다. 나중에 JOIN할 때 이 컬럼으로 두 테이블을 잇습니다.</div>
+</section>
+
+<!-- 4 -->
+<section id="s4">
+  <h2><span class="num">4</span><span>제3정규형 (3NF)</span></h2>
+  <div class="box note"><b class="t">제3정규형 규칙</b>제2정규형을 만족하고, 기본키가 아닌 컬럼이 <b>다른 일반 컬럼</b>에 의존하면 안 된다. (A → B → C처럼 건너서 정해지는 이행 종속을 없앤다)</div>
+  <p>오늘 실습할 buyTBL을 다시 봅시다.</p>
+  <table class="result">
+    <tr><th>주문상세번호 🔑</th><th>userID</th><th>상품코드</th><th>상품명</th></tr>
+    <tr><td>1</td><td>dino</td><td>WMELON001</td><td class="hl">수박</td></tr>
+    <tr><td>2</td><td>tree</td><td>WMELON002</td><td class="hl">수박쥬스</td></tr>
+  </table>
+  <p>상품명은 주문번호가 아니라 <b>상품코드</b>만 알면 정해집니다. 즉 <code>주문상세번호 → 상품코드 → 상품명</code>으로 건너서 정해지는 구조입니다. 제3정규형이라면 상품 정보를 별도 테이블로 분리합니다.</p>
+  <div class="grid2">
+    <div><b>buyTBL (구매)</b>
+      <table class="result"><tr><th>주문상세번호 🔑</th><th>userID</th><th>상품코드</th><th>수량</th></tr>
+      <tr><td>1</td><td>dino</td><td>WMELON001</td><td>1</td></tr></table></div>
+    <div><b>productTBL (상품)</b>
+      <table class="result"><tr><th>상품코드 🔑</th><th>상품명</th></tr>
+      <tr><td>WMELON001</td><td>수박</td></tr></table></div>
+  </div>
+  <div class="box note"><b class="t">그럼 오늘 실습은?</b>오늘은 JOIN을 처음 배우므로 <b>회원(userTBL) + 구매(buyTBL) 두 테이블</b>만 사용합니다. 실습용 buyTBL에는 상품명과 가격이 함께 들어 있습니다. 참고로 실제 쇼핑몰에서도 가격은 구매 테이블에 따로 남기는 경우가 많습니다. 나중에 상품 가격이 바뀌어도 <b>구매 당시 가격</b>은 기록으로 남아야 하기 때문입니다.</div>
+
+  <div class="diagram">
+    <div class="cap">📐 다이어그램 · 정규화 과정 한눈에 보기</div>
+    <div class="nf">
+      <div class="stage"><div class="lbl bad">정규화 전</div>
+        <div class="mini red"><div class="h">주문기록</div><div class="b">아이디<br>이름<br>주소<br><span class="x">구매상품: 수박, 김치</span></div></div>
+        <div class="why">한 칸에 값이 여러 개</div></div>
+      <div class="arr">➜</div>
+      <div class="stage"><div class="lbl">제1정규형</div>
+        <div class="mini"><div class="h">주문기록</div><div class="b">아이디 🔑<br><span class="x">이름</span><br><span class="x">주소</span><br>상품코드 🔑<br>상품명<br>수량</div></div>
+        <div class="why">한 칸에 하나씩<br>이름·주소는 아직 반복</div></div>
+      <div class="arr">➜</div>
+      <div class="stage"><div class="lbl">제2정규형</div>
+        <div class="mini grn"><div class="h">userTBL</div><div class="b">userID 🔑<br>name<br>address</div></div>
+        <div class="mini"><div class="h">buyTBL</div><div class="b">번호 🔑<br>userID 🔗<br>상품코드<br><span class="x">상품명</span><br>수량</div></div>
+        <div class="why">회원 정보를 분리</div></div>
+      <div class="arr">➜</div>
+      <div class="stage"><div class="lbl">제3정규형</div>
+        <div class="mini grn"><div class="h">userTBL</div><div class="b">userID 🔑<br>name<br>address</div></div>
+        <div class="mini grn"><div class="h">buyTBL</div><div class="b">번호 🔑<br>userID 🔗<br>상품코드 🔗<br>수량</div></div>
+        <div class="mini grn"><div class="h">productTBL</div><div class="b">상품코드 🔑<br>상품명</div></div>
+        <div class="why">상품 정보를 분리</div></div>
+    </div>
+    <p class="lg" style="margin:10px 0 0">빨간 글씨는 다음 단계에서 떼어 낼 컬럼입니다. 🔑 = 기본키, 🔗 = 다른 테이블과 이어지는 컬럼. 오늘 실습은 가운데 <b>제2정규형</b>의 두 테이블로 진행합니다.</p>
+  </div>
+
+  <h3>정규화 한 장 요약</h3>
+  <table>
+    <tr><th>단계</th><th>규칙 (쉽게)</th><th>쇼핑몰 예</th></tr>
+    <tr><td><b>제1정규형</b></td><td>한 칸에 값 하나</td><td>“수박, 김치” → 두 행으로</td></tr>
+    <tr><td><b>제2정규형</b></td><td>기본키 <b>전체</b>에 의존</td><td>이름·주소는 회원 테이블로</td></tr>
+    <tr><td><b>제3정규형</b></td><td>일반 컬럼끼리 의존 금지</td><td>상품명은 상품 테이블로</td></tr>
+  </table>
+  <div class="box tip"><b class="t">정규화의 대가</b>테이블이 나뉘면 중복은 사라지지만, 한 화면에 보여 주려면 <b>다시 합쳐야</b> 합니다. 그래서 JOIN이 필요합니다. 반대로 조회 속도를 위해 일부러 다시 합쳐 두는 것을 <b>반정규화</b>라고 합니다.</div>
+</section>
+
+<!-- 5 -->
+<section id="s5">
+  <h2><span class="num">5</span><span>기본키 · 외래키 · 관계</span></h2>
+  <div class="rel">
+    <div class="ent"><div class="hd">userTBL (회원)</div><div class="bd">
+      <span class="pk">🔑 userID (PK)</span><br>password<br>name<br>gender<br>phoneNumber<br>email<br>address</div></div>
+    <div class="link"><span>1명의 회원은</span><div class="line"></div><span>여러 번 구매</span><span style="font-size:12px;margin-top:4px">1 : N</span></div>
+    <div class="ent"><div class="hd">buyTBL (구매)</div><div class="bd">
+      <span class="pk">🔑 OrderDetailNumber (PK)</span><br><span class="fk">🔗 userID (FK 역할)</span><br>OrderDate<br>ProductCode<br>ProductName<br>ProductPrice<br>Quantity</div></div>
+  </div>
+  <table>
+    <tr><th>용어</th><th>뜻</th><th>여기서는</th></tr>
+    <tr><td><b>기본키</b> (PK, Primary Key)</td><td>테이블 안에서 행 하나를 구별하는 값. 중복 X, NULL X</td><td>userTBL의 <code>userID</code>, buyTBL의 <code>OrderDetailNumber</code></td></tr>
+    <tr><td><b>외래키</b> (FK, Foreign Key)</td><td><b>다른 테이블의 기본키</b>를 가리키는 컬럼</td><td>buyTBL의 <code>userID</code> → userTBL의 <code>userID</code></td></tr>
+    <tr><td><b>1 : N 관계</b></td><td>한쪽 1개가 다른 쪽 여러 개와 연결</td><td>회원 1명 ↔ 구매 기록 여러 건</td></tr>
+  </table>
+  <div class="box note"><b class="t">buyTBL의 userID는 왜 기본키가 아닐까?</b>dino는 여러 번 구매할 수 있으니 buyTBL에서는 <code>dino</code>가 여러 행에 반복됩니다. 중복이 허용되어야 하므로 기본키가 될 수 없습니다.</div>
+  <p>오늘 실습 파일에서는 외래키를 <b>제약조건으로 걸지 않고</b>, 같은 userID 값으로 연결만 합니다. 제약조건을 걸지 않으면 어떤 일이 생기는지는 16장에서 직접 확인합니다.</p>
+</section>
+
+<!-- 6 -->
+<section id="s6">
+  <h2><span class="num">6</span><span>실습 ① gmarketDB 만들기</span></h2>
+  <div class="codebox"><button class="copy">복사</button><pre><span class="c">-- 혹시 예전 실습 DB가 있으면 지우고 새로 시작</span>
+<span class="k">DROP DATABASE IF EXISTS</span> gmarketDB;
+
+<span class="c">-- 오픈마켓 DB 생성</span>
+<span class="k">CREATE DATABASE</span> gmarketDB;
+
+<span class="k">SHOW DATABASES</span>;   <span class="c">-- 목록에 gmarketDB가 보이면 성공 (Windows에서는 소문자 gmarketdb로 보임)</span>
+<span class="k">USE</span> gmarketDB;      <span class="c">-- 지금부터 gmarketDB를 사용</span>
+<span class="k">SHOW TABLES</span>;      <span class="c">-- 아직 테이블이 없으므로 빈 결과</span></pre></div>
+  <div class="box warn"><b class="t">실행 순서 주의</b>원본 파일에는 <code>CREATE DATABASE</code> 다음 줄에 <code>DROP DATABASE</code>가 있습니다. 위에서부터 차례로 실행하면 만들자마자 지워져서, <code>USE gmarketDB;</code>에서 <code>Unknown database</code> 오류가 납니다. 위처럼 <b>지우기 → 만들기</b> 순서로 실행하세요.</div>
+  <div class="box tip"><b class="t">한 DB에 테이블 여러 개</b>Step 1에서는 테이블이 board 하나였습니다. 오늘은 <b>gmarketDB 하나 안에 userTBL과 buyTBL 두 테이블</b>을 만듭니다. JOIN은 이렇게 같은 DB 안의 여러 테이블을 합쳐 보는 기술입니다.</div>
+</section>
+
+<!-- 7 -->
+<section id="s7">
+  <h2><span class="num">7</span><span>실습 ② 회원 테이블 만들기 · dino 회원가입</span></h2>
+  <div class="codebox"><button class="copy">복사</button><pre><span class="k">CREATE TABLE</span> userTBL (
+    userID      <span class="n">VARCHAR</span>(20) <span class="k">NOT NULL</span>,                <span class="c">-- 사용자 ID (필수)</span>
+    password    <span class="n">VARCHAR</span>(15) <span class="k">NOT NULL</span>,                <span class="c">-- 비밀번호 (필수)</span>
+    name        <span class="n">VARCHAR</span>(10),                         <span class="c">-- 이름</span>
+    gender      <span class="n">ENUM</span>(<span class="s">'Female'</span>, <span class="s">'Male'</span>) <span class="k">NOT NULL</span>,      <span class="c">-- 성별 (필수)</span>
+    phoneNumber <span class="n">VARCHAR</span>(11),                         <span class="c">-- 전화번호 (- 없이 11자리)</span>
+    email       <span class="n">VARCHAR</span>(40),                         <span class="c">-- 이메일</span>
+    address     <span class="n">VARCHAR</span>(30),                         <span class="c">-- 주소</span>
+    <span class="k">PRIMARY KEY</span> (userID)                              <span class="c">-- 기본키: 사용자 ID</span>
+);
+
+<span class="k">DESC</span> userTBL;</pre></div>
+  <table>
+    <tr><th>새로 나온 개념</th><th>설명</th></tr>
+    <tr><td><code>ENUM('Female','Male')</code></td><td>정해진 값 중 하나만 허용. <code>'M'</code>이나 <code>'남자'</code>를 넣으면 오류(Data truncated)가 납니다.</td></tr>
+    <tr><td><code>PRIMARY KEY (userID)</code></td><td>Step 1처럼 컬럼 옆에 써도 되고, 이렇게 맨 아래에 따로 써도 됩니다. 아이디 중복 가입을 DB가 막아 줍니다.</td></tr>
+    <tr><td><code>VARCHAR(11)</code> 전화번호</td><td>전화번호는 계산하지 않고 맨 앞 0을 지켜야 하므로 숫자 타입이 아닌 <b>문자</b>로 저장합니다.</td></tr>
+  </table>
+
+  <h3>회원가입 = INSERT</h3>
+  <p>dino가 가입 버튼을 누르는 순간 아래 SQL이 실행됩니다. 함께 가입한 회원 9명도 넣습니다.</p>
+  <div class="codebox"><button class="copy">복사</button><pre><span class="c">-- 1. 오늘의 주인공 dino 회원가입</span>
+<span class="k">INSERT INTO</span> userTBL(userID, password, name, gender, phoneNumber, email, address)
+<span class="k">VALUES</span>(<span class="s">'dino'</span>, <span class="s">'starEarth'</span>, <span class="s">'홍길동'</span>, <span class="s">'Male'</span>, <span class="s">'01012345678'</span>, <span class="s">'ysboo2@naver.com'</span>, <span class="s">'경기도 안산시 사동'</span>);
+
+<span class="c">-- 2 ~ 10. 다른 회원들</span>
+<span class="k">INSERT INTO</span> userTBL(userID, password, name, gender, phoneNumber, email, address)
+<span class="k">VALUES</span>(<span class="s">'tree'</span>, <span class="s">'starMars'</span>, <span class="s">'이순신'</span>, <span class="s">'Male'</span>, <span class="s">'01098546358'</span>, <span class="s">'sea@naver.com'</span>, <span class="s">'여수시 오동도로 61'</span>);
+<span class="k">INSERT INTO</span> userTBL(userID, password, name, gender, phoneNumber, email, address)
+<span class="k">VALUES</span>(<span class="s">'sun'</span>, <span class="s">'starSun'</span>, <span class="s">'임꺽정'</span>, <span class="s">'Male'</span>, <span class="s">'01089982577'</span>, <span class="s">'Earth4@naver.com'</span>, <span class="s">'서울시 강남구 영동대로 513'</span>);
+<span class="k">INSERT INTO</span> userTBL(userID, password, name, gender, phoneNumber, email, address)
+<span class="k">VALUES</span>(<span class="s">'Yu123'</span>, <span class="s">'Yujeong1'</span>, <span class="s">'김유정'</span>, <span class="s">'Female'</span>, <span class="s">'01048275391'</span>, <span class="s">'Yujeong@naver.com'</span>, <span class="s">'서울시 압구정동'</span>);
+<span class="k">INSERT INTO</span> userTBL(userID, password, name, gender, phoneNumber, email, address)
+<span class="k">VALUES</span>(<span class="s">'Mun2'</span>, <span class="s">'Munyeol2'</span>, <span class="s">'이문열'</span>, <span class="s">'Male'</span>, <span class="s">'01059761428'</span>, <span class="s">'Munyeol@naver.com'</span>, <span class="s">'수원시 팔달구'</span>);
+<span class="k">INSERT INTO</span> userTBL(userID, password, name, gender, phoneNumber, email, address)
+<span class="k">VALUES</span>(<span class="s">'Dong'</span>, <span class="s">'Dong-ri1234'</span>, <span class="s">'김동리'</span>, <span class="s">'Male'</span>, <span class="s">'01031869570'</span>, <span class="s">'Dong-ri@naver.com'</span>, <span class="s">'성남 분당구 서현동'</span>);
+<span class="k">INSERT INTO</span> userTBL(userID, password, name, gender, phoneNumber, email, address)
+<span class="k">VALUES</span>(<span class="s">'Lee346'</span>, <span class="s">'LeeHyoseok23'</span>, <span class="s">'이효석'</span>, <span class="s">'Male'</span>, <span class="s">'01093174682'</span>, <span class="s">'LeeHyoseok@naver.com'</span>, <span class="s">'경남 창원시 마산동'</span>);
+<span class="k">INSERT INTO</span> userTBL(userID, password, name, gender, phoneNumber, email, address)
+<span class="k">VALUES</span>(<span class="s">'Young'</span>, <span class="s">'YoungdoLee'</span>, <span class="s">'이영도'</span>, <span class="s">'Male'</span>, <span class="s">'01084693127'</span>, <span class="s">'YoungdoLee@naver.com'</span>, <span class="s">'동해 천곡동'</span>);
+<span class="k">INSERT INTO</span> userTBL(userID, password, name, gender, phoneNumber, email, address)
+<span class="k">VALUES</span>(<span class="s">'GongJiyoung1123'</span>, <span class="s">'GongJiyoung1'</span>, <span class="s">'공지영'</span>, <span class="s">'Female'</span>, <span class="s">'01062597418'</span>, <span class="s">'GongJiyoung@naver.com'</span>, <span class="s">'강릉 교동'</span>);
+<span class="k">INSERT INTO</span> userTBL(userID, password, name, gender, phoneNumber, email, address)
+<span class="k">VALUES</span>(<span class="s">'Jang09'</span>, <span class="s">'JangJeongil09'</span>, <span class="s">'장정일'</span>, <span class="s">'Male'</span>, <span class="s">'01072684359'</span>, <span class="s">'JangJeongil@naver.com'</span>, <span class="s">'부산 동구 초량동'</span>);
+
+<span class="k">SELECT</span> * <span class="k">FROM</span> userTBL;   <span class="c">-- 10명 확인</span></pre></div>
+  <div class="box warn"><b class="t">같은 아이디로 또 가입하면?</b><code>dino</code>를 한 번 더 INSERT하면 <code>Duplicate entry 'dino' for key 'PRIMARY'</code> 오류가 납니다. 쇼핑몰의 “이미 사용 중인 아이디입니다”가 바로 이 기본키 덕분입니다.</div>
+  <div class="box note"><b class="t">실제 서비스의 비밀번호</b>실습에서는 비밀번호를 그대로 저장하지만, 실제 서비스는 비밀번호를 <b>암호화(해시)</b>해서 저장합니다. DB 관리자도 원래 비밀번호를 볼 수 없어야 합니다.</div>
+</section>
+
+<!-- 8 -->
+<section id="s8">
+  <h2><span class="num">8</span><span>실습 ③ 구매 테이블 만들기 · dino 쇼핑</span></h2>
+  <div class="codebox"><button class="copy">복사</button><pre><span class="k">CREATE TABLE</span> buyTBL (
+    userID            <span class="n">VARCHAR</span>(20) <span class="k">NOT NULL</span>,              <span class="c">-- 구매한 사용자 ID (userTBL과 연결)</span>
+    OrderDate         <span class="n">DATE</span>,                              <span class="c">-- 주문일자</span>
+    OrderDetailNumber <span class="n">INT</span> <span class="k">AUTO_INCREMENT PRIMARY KEY</span>,     <span class="c">-- 주문상세번호 (자동 증가)</span>
+    ProductCode       <span class="n">VARCHAR</span>(20),                       <span class="c">-- 상품코드</span>
+    ProductName       <span class="n">VARCHAR</span>(200),                      <span class="c">-- 상품명</span>
+    ProductPrice      <span class="n">DECIMAL</span>(10, 2),                    <span class="c">-- 상품가격</span>
+    Quantity          <span class="n">INT</span>                                <span class="c">-- 수량</span>
+);
+
+<span class="k">DESC</span> buyTBL;
+<span class="k">SHOW TABLES</span>;   <span class="c">-- buyTBL, userTBL 두 개가 보이면 성공 (Windows에서는 소문자로 보임)</span></pre></div>
+  <table>
+    <tr><th>타입</th><th>설명</th></tr>
+    <tr><td><code>DATE</code></td><td>날짜만 저장 <code>2023-10-01</code>. (Step 1의 DATETIME은 날짜 + 시간)</td></tr>
+    <tr><td><code>DECIMAL(10, 2)</code></td><td>전체 10자리 중 소수점 아래 2자리. 최대 <code>99999999.99</code>. 돈처럼 <b>오차가 있으면 안 되는 숫자</b>에 씁니다. 9000을 넣으면 <code>9000.00</code>으로 보입니다.</td></tr>
+  </table>
+
+  <h3>쇼핑 = INSERT</h3>
+  <p>dino는 <b>수박</b>(1번 주문)과 <b>김치</b>(5번 주문), 두 가지를 샀습니다. 다른 회원들의 구매 기록도 함께 넣습니다.</p>
+  <div class="codebox"><button class="copy">복사</button><pre><span class="k">INSERT INTO</span> buyTBL (userID, OrderDate, ProductCode, ProductName, ProductPrice, Quantity) <span class="k">VALUES</span> (<span class="s">'dino'</span>,   <span class="s">'2023-10-01'</span>, <span class="s">'WMELON001'</span>,       <span class="s">'수박'</span>,       9000, 1);
+<span class="k">INSERT INTO</span> buyTBL (userID, OrderDate, ProductCode, ProductName, ProductPrice, Quantity) <span class="k">VALUES</span> (<span class="s">'tree'</span>,   <span class="s">'2023-10-01'</span>, <span class="s">'WMELON002'</span>,       <span class="s">'수박쥬스'</span>,   9000, 1);
+<span class="k">INSERT INTO</span> buyTBL (userID, OrderDate, ProductCode, ProductName, ProductPrice, Quantity) <span class="k">VALUES</span> (<span class="s">'Yu123'</span>,  <span class="s">'2023-10-01'</span>, <span class="s">'NOODLES001'</span>,      <span class="s">'라면'</span>,       12000, 2);
+<span class="k">INSERT INTO</span> buyTBL (userID, OrderDate, ProductCode, ProductName, ProductPrice, Quantity) <span class="k">VALUES</span> (<span class="s">'Mun2'</span>,   <span class="s">'2023-10-01'</span>, <span class="s">'LAPTOP001'</span>,       <span class="s">'노트북'</span>,     1025000.58, 1);
+<span class="k">INSERT INTO</span> buyTBL (userID, OrderDate, ProductCode, ProductName, ProductPrice, Quantity) <span class="k">VALUES</span> (<span class="s">'dino'</span>,   <span class="s">'2023-10-01'</span>, <span class="s">'KIMCHI001'</span>,       <span class="s">'김치'</span>,       9000, 1);
+<span class="k">INSERT INTO</span> buyTBL (userID, OrderDate, ProductCode, ProductName, ProductPrice, Quantity) <span class="k">VALUES</span> (<span class="s">'Lee346'</span>, <span class="s">'2023-10-01'</span>, <span class="s">'IPAD001'</span>,         <span class="s">'아이패드'</span>,   9000, 1);
+<span class="k">INSERT INTO</span> buyTBL (userID, OrderDate, ProductCode, ProductName, ProductPrice, Quantity) <span class="k">VALUES</span> (<span class="s">'Lee346'</span>, <span class="s">'2023-10-01'</span>, <span class="s">'CATFOOD001'</span>,      <span class="s">'고양이사료'</span>, 42000, 3);
+<span class="k">INSERT INTO</span> buyTBL (userID, OrderDate, ProductCode, ProductName, ProductPrice, Quantity) <span class="k">VALUES</span> (<span class="s">'Lee346'</span>, <span class="s">'2023-10-01'</span>, <span class="s">'COSMETICS001'</span>,    <span class="s">'화장품'</span>,     52000, 1);
+<span class="k">INSERT INTO</span> buyTBL (userID, OrderDate, ProductCode, ProductName, ProductPrice, Quantity) <span class="k">VALUES</span> (<span class="s">'Jang09'</span>, <span class="s">'2023-10-01'</span>, <span class="s">'TOILETPAPER001'</span>,  <span class="s">'롤화장지'</span>,   23000, 1);
+<span class="k">INSERT INTO</span> buyTBL (userID, OrderDate, ProductCode, ProductName, ProductPrice, Quantity) <span class="k">VALUES</span> (<span class="s">'tree'</span>,   <span class="s">'2023-10-01'</span>, <span class="s">'AIRFRESHENER001'</span>, <span class="s">'페브리즈'</span>,   9000, 1);
+<span class="k">INSERT INTO</span> buyTBL (userID, OrderDate, ProductCode, ProductName, ProductPrice, Quantity) <span class="k">VALUES</span> (<span class="s">'tree'</span>,   <span class="s">'2023-10-01'</span>, <span class="s">'TOOTHPASTE001'</span>,   <span class="s">'치약'</span>,       15000, 1);
+<span class="k">INSERT INTO</span> buyTBL (userID, OrderDate, ProductCode, ProductName, ProductPrice, Quantity) <span class="k">VALUES</span> (<span class="s">'Young'</span>,  <span class="s">'2023-10-01'</span>, <span class="s">'SPORTSDRINK001'</span>,  <span class="s">'포카리스웨트'</span>, 23000, 1);
+
+<span class="k">COMMIT</span>;
+<span class="k">SELECT</span> * <span class="k">FROM</span> buyTBL;   <span class="c">-- 12건 확인</span></pre></div>
+
+  <div class="box note"><b class="t">COMMIT 다음의 ROLLBACK</b>원본 파일에는 <code>commit;</code> 다음에 <code>rollback;</code>이 있습니다. 이미 COMMIT으로 확정한 작업은 ROLLBACK으로 되돌릴 수 없습니다. 게다가 MySQL은 기본이 <b>자동 커밋</b>이라, 문장을 실행하는 순간 바로 확정됩니다. 되돌리기를 연습하려면 아래처럼 트랜잭션을 직접 시작해야 합니다.
+<div class="codebox"><button class="copy">복사</button><pre><span class="k">START TRANSACTION</span>;                      <span class="c">-- 지금부터 자동 커밋 잠시 멈춤</span>
+<span class="k">DELETE FROM</span> buyTBL <span class="k">WHERE</span> OrderDetailNumber = 12;
+<span class="k">SELECT</span> * <span class="k">FROM</span> buyTBL;                   <span class="c">-- 12번이 사라짐</span>
+<span class="k">ROLLBACK</span>;                               <span class="c">-- 되돌리기!</span>
+<span class="k">SELECT</span> * <span class="k">FROM</span> buyTBL;                   <span class="c">-- 12번이 돌아옴</span></pre></div></div>
+</section>
+
+<!-- 9 -->
+<section id="s9">
+  <h2><span class="num">9</span><span>실습 ④ 두 테이블 CRUD 복습</span></h2>
+  <p class="lead">Step 1에서 배운 SELECT, UPDATE, DELETE를 두 테이블에 빠르게 적용해 봅니다.</p>
+
+  <h3>조회 (SELECT)</h3>
+  <div class="codebox"><button class="copy">복사</button><pre><span class="c">-- 회원 검색</span>
+<span class="k">SELECT</span> * <span class="k">FROM</span> userTBL <span class="k">WHERE</span> userID = <span class="s">'dino'</span>;               <span class="c">-- dino 회원 정보</span>
+<span class="k">SELECT</span> * <span class="k">FROM</span> userTBL <span class="k">WHERE</span> address <span class="k">LIKE</span> <span class="s">'%여수시%'</span>;      <span class="c">-- 여수에 사는 회원</span>
+<span class="k">SELECT</span> * <span class="k">FROM</span> userTBL <span class="k">WHERE</span> phoneNumber <span class="k">LIKE</span> <span class="s">'%2577%'</span>;    <span class="c">-- 전화번호에 2577 포함</span>
+<span class="k">SELECT</span> * <span class="k">FROM</span> userTBL <span class="k">WHERE</span> email = <span class="s">'sea@naver.com'</span>;
+
+<span class="c">-- 구매 검색</span>
+<span class="k">SELECT</span> * <span class="k">FROM</span> buyTBL <span class="k">WHERE</span> userID = <span class="s">'dino'</span>;                <span class="c">-- dino의 구매 기록 2건</span>
+<span class="k">SELECT</span> * <span class="k">FROM</span> buyTBL <span class="k">WHERE</span> ProductName = <span class="s">'수박'</span>;
+<span class="k">SELECT</span> * <span class="k">FROM</span> buyTBL <span class="k">WHERE</span> ProductCode = <span class="s">'TOOTHPASTE001'</span>;
+<span class="k">SELECT</span> * <span class="k">FROM</span> buyTBL <span class="k">WHERE</span> Quantity = 1;
+<span class="k">SELECT</span> * <span class="k">FROM</span> buyTBL <span class="k">WHERE</span> OrderDetailNumber = 3;
+<span class="k">SELECT</span> * <span class="k">FROM</span> buyTBL <span class="k">WHERE</span> ProductPrice &gt;= 50000;          <span class="c">-- 노트북, 화장품</span></pre></div>
+  <div class="box tip"><b class="t">숫자에는 따옴표 없이</b>원본 파일의 <code>OrderDetailNumber = '3'</code>도 MySQL이 알아서 숫자로 바꿔 동작하지만, 숫자 컬럼에는 <code>= 3</code>처럼 따옴표 없이 쓰는 것이 정석입니다.</div>
+
+  <h3>수정 (UPDATE)</h3>
+  <p>dino가 <b>제주도로 이사</b>했습니다. 정규화 덕분에 userTBL의 한 행만 고치면 됩니다.</p>
+  <div class="codebox"><button class="copy">복사</button><pre><span class="c">-- dino 주소 변경 (전화번호에 1234가 있고 아이디가 dino인 회원)</span>
+<span class="k">UPDATE</span> userTBL
+<span class="k">SET</span> address = <span class="s">'제주도 애월읍'</span>
+<span class="k">WHERE</span> phoneNumber <span class="k">LIKE</span> <span class="s">'%1234%'</span> <span class="k">AND</span> userID = <span class="s">'dino'</span>;
+
+<span class="c">-- sun 주소, 비밀번호 변경</span>
+<span class="k">UPDATE</span> userTBL
+<span class="k">SET</span> address = <span class="s">'강원도 태백시'</span>, password = <span class="s">'0000'</span>
+<span class="k">WHERE</span> userID = <span class="s">'sun'</span>;
+
+<span class="c">-- tree 비밀번호 변경 (현재 비밀번호가 맞을 때만)</span>
+<span class="k">UPDATE</span> userTBL
+<span class="k">SET</span> password = <span class="s">'startMars98'</span>
+<span class="k">WHERE</span> password = <span class="s">'starMars'</span> <span class="k">AND</span> userID = <span class="s">'tree'</span>;
+
+<span class="c">-- 조건 두 개가 동시에 맞지 않으면? → 0 row(s) affected</span>
+<span class="c">-- tree의 주소는 여수시라서 '서울시' 조건에 맞지 않음</span>
+<span class="k">UPDATE</span> userTBL
+<span class="k">SET</span> name = <span class="s">'임꺽순'</span>
+<span class="k">WHERE</span> address <span class="k">LIKE</span> <span class="s">'%서울시%'</span> <span class="k">AND</span> userID = <span class="s">'tree'</span>;
+
+<span class="c">-- 구매 기록 수정: 5번 주문 상품을 김치 → 딸기로 교환</span>
+<span class="k">UPDATE</span> buyTBL
+<span class="k">SET</span> ProductName = <span class="s">'딸기'</span>
+<span class="k">WHERE</span> OrderDetailNumber = 5;
+
+<span class="c">-- 10번 주문: 수량 4개, 가격 36000원으로 변경</span>
+<span class="k">UPDATE</span> buyTBL
+<span class="k">SET</span> Quantity = 4, ProductPrice = 36000
+<span class="k">WHERE</span> OrderDetailNumber = 10;</pre></div>
+  <div class="box note"><b class="t">이후 실습은 이 상태 기준</b>dino 주소는 <b>제주도 애월읍</b>, sun 주소는 <b>강원도 태백시</b>, 5번 주문은 <b>딸기</b>, 10번 주문은 <b>36000원 × 4개</b>입니다.</div>
+
+  <h3>삭제 (DELETE) · 먼저 SELECT로 확인!</h3>
+  <p>원본 파일의 DELETE를 그대로 실행하면 JOIN 연습에 쓸 데이터가 사라집니다. 그래서 오늘은 DELETE 대신 <b>같은 조건의 SELECT로 “무엇이 지워질지”만 확인</b>합니다. 실무에서도 꼭 지켜야 하는 습관입니다.</p>
+  <table>
+    <tr><th>원본 DELETE</th><th>안전 모드 ON</th><th>지워질 행 (SELECT로 확인)</th></tr>
+    <tr><td><code>DELETE FROM buyTBL WHERE Quantity = 1;</code></td><td>❌ 1175 오류 (기본키 없음)</td><td>9건이나 지워짐 (수량 1인 주문 전부)</td></tr>
+    <tr><td><code>... WHERE Quantity = 1 AND OrderDetailNumber = 3;</code></td><td>✅ 실행</td><td>0건 (3번은 수량 2)</td></tr>
+    <tr><td><code>... WHERE ProductName LIKE '%포%';</code></td><td>❌ 1175 오류</td><td>1건 (포카리스웨트)</td></tr>
+    <tr><td><code>... WHERE ProductPrice &gt;= 50000 AND OrderDetailNumber = 3;</code></td><td>✅ 실행</td><td>0건 (3번은 라면 12000원)</td></tr>
+  </table>
+  <div class="codebox"><button class="copy">복사</button><pre><span class="c">-- DELETE 대신 SELECT로 대상 확인</span>
+<span class="k">SELECT</span> * <span class="k">FROM</span> buyTBL <span class="k">WHERE</span> Quantity = 1;
+<span class="k">SELECT</span> * <span class="k">FROM</span> buyTBL <span class="k">WHERE</span> ProductName <span class="k">LIKE</span> <span class="s">'%포%'</span>;</pre></div>
+  <p>회원 삭제(DELETE FROM userTBL)는 16장에서 “dino가 탈퇴하면?” 시나리오로 따로 다룹니다.</p>
+</section>
+
+<!-- 10 -->
+<section id="s10">
+  <h2><span class="num">10</span><span>JOIN 종류 한눈에 보기</span></h2>
+  <p class="lead"><b>JOIN</b>은 두 테이블을 <b>공통 컬럼(여기서는 userID)</b>으로 이어 붙여 하나의 결과로 보여 주는 것입니다. 무엇을 남기느냐에 따라 종류가 나뉩니다.</p>
+  <p class="lg">왼쪽 원 A = <b>userTBL(회원 10명)</b>, 오른쪽 원 B = <b>buyTBL(구매 12건)</b>, 색칠된 부분 = 결과에 나오는 행. 아래 행 수는 우리 데이터 기준입니다.</p>
+
+  <div class="venns">
+    <div class="venn ours"><span class="badge">오늘 배울 것</span>
+      <svg viewBox="0 0 220 130" role="img" aria-label="INNER JOIN: 두 원의 겹치는 부분만 색칠">
+        <defs><clipPath id="clipInner"><circle cx="85" cy="62" r="50"/></clipPath></defs>
+        <circle cx="135" cy="62" r="50" fill="#2b5fb0" clip-path="url(#clipInner)"/>
+        <circle cx="85" cy="62" r="50" fill="none" stroke="#1d2130" stroke-width="1.5"/>
+        <circle cx="135" cy="62" r="50" fill="none" stroke="#1d2130" stroke-width="1.5"/>
+        <text x="52" y="66" font-size="16" font-weight="700" fill="#1d2130">A</text>
+        <text x="158" y="66" font-size="16" font-weight="700" fill="#1d2130">B</text>
+        <text x="110" y="126" font-size="11" text-anchor="middle" fill="#5f6577">회원 ∩ 구매</text>
+      </svg>
+      <h4>INNER JOIN</h4>
+      <p>양쪽에 <b>짝이 있는 행만</b>. 구매한 적 있는 회원의 구매 기록</p>
+      <span class="cnt">결과 12행</span>
+    </div>
+
+    <div class="venn">
+      <svg viewBox="0 0 220 130" role="img" aria-label="LEFT JOIN: 왼쪽 원 전체 색칠">
+        <circle cx="85" cy="62" r="50" fill="#9db7e2"/>
+        <circle cx="85" cy="62" r="50" fill="none" stroke="#1d2130" stroke-width="1.5"/>
+        <circle cx="135" cy="62" r="50" fill="none" stroke="#1d2130" stroke-width="1.5"/>
+        <text x="52" y="66" font-size="16" font-weight="700" fill="#1d2130">A</text>
+        <text x="158" y="66" font-size="16" font-weight="700" fill="#1d2130">B</text>
+        <text x="110" y="126" font-size="11" text-anchor="middle" fill="#5f6577">회원 전부 + 짝이 있으면 구매</text>
+      </svg>
+      <h4>LEFT (OUTER) JOIN</h4>
+      <p>왼쪽(회원)은 <b>전부</b>. 구매가 없으면 구매 칸은 NULL</p>
+      <span class="cnt">결과 15행 (12 + 안 산 회원 3)</span>
+    </div>
+
+    <div class="venn">
+      <svg viewBox="0 0 220 130" role="img" aria-label="RIGHT JOIN: 오른쪽 원 전체 색칠">
+        <circle cx="135" cy="62" r="50" fill="#9db7e2"/>
+        <circle cx="85" cy="62" r="50" fill="none" stroke="#1d2130" stroke-width="1.5"/>
+        <circle cx="135" cy="62" r="50" fill="none" stroke="#1d2130" stroke-width="1.5"/>
+        <text x="52" y="66" font-size="16" font-weight="700" fill="#1d2130">A</text>
+        <text x="158" y="66" font-size="16" font-weight="700" fill="#1d2130">B</text>
+        <text x="110" y="126" font-size="11" text-anchor="middle" fill="#5f6577">구매 전부 + 짝이 있으면 회원</text>
+      </svg>
+      <h4>RIGHT (OUTER) JOIN</h4>
+      <p>오른쪽(구매)은 <b>전부</b>. 회원 정보가 없으면 NULL</p>
+      <span class="cnt">결과 12행 (지금은 INNER와 같음)</span>
+    </div>
+
+    <div class="venn">
+      <svg viewBox="0 0 220 130" role="img" aria-label="FULL OUTER JOIN: 두 원 모두 색칠">
+        <circle cx="85" cy="62" r="50" fill="#9db7e2"/>
+        <circle cx="135" cy="62" r="50" fill="#9db7e2"/>
+        <circle cx="85" cy="62" r="50" fill="none" stroke="#1d2130" stroke-width="1.5"/>
+        <circle cx="135" cy="62" r="50" fill="none" stroke="#1d2130" stroke-width="1.5"/>
+        <text x="52" y="66" font-size="16" font-weight="700" fill="#1d2130">A</text>
+        <text x="158" y="66" font-size="16" font-weight="700" fill="#1d2130">B</text>
+        <text x="110" y="126" font-size="11" text-anchor="middle" fill="#5f6577">양쪽 전부</text>
+      </svg>
+      <h4>FULL OUTER JOIN</h4>
+      <p>양쪽 <b>전부</b>. MySQL에는 이 키워드가 없어서 LEFT와 RIGHT 결과를 <code>UNION</code>으로 합칩니다</p>
+      <span class="cnt">결과 15행</span>
+    </div>
+
+    <div class="venn">
+      <svg viewBox="0 0 220 130" role="img" aria-label="LEFT JOIN 후 짝 없는 것만: 왼쪽 원에서 겹치는 부분을 뺀 영역">
+        <circle cx="85" cy="62" r="50" fill="#9db7e2"/>
+        <circle cx="135" cy="62" r="50" fill="#fbfcfe"/>
+        <circle cx="85" cy="62" r="50" fill="none" stroke="#1d2130" stroke-width="1.5"/>
+        <circle cx="135" cy="62" r="50" fill="none" stroke="#1d2130" stroke-width="1.5"/>
+        <text x="52" y="66" font-size="16" font-weight="700" fill="#1d2130">A</text>
+        <text x="158" y="66" font-size="16" font-weight="700" fill="#1d2130">B</text>
+        <text x="110" y="126" font-size="11" text-anchor="middle" fill="#5f6577">회원 − 구매</text>
+      </svg>
+      <h4>LEFT JOIN + IS NULL</h4>
+      <p>왼쪽에만 있는 것. <b>한 번도 안 산 회원</b> 찾기</p>
+      <span class="cnt">결과 3행 (sun, Dong, GongJiyoung1123)</span>
+    </div>
+
+    <div class="venn">
+      <svg viewBox="0 0 220 130" role="img" aria-label="CROSS JOIN: 왼쪽 모든 행과 오른쪽 모든 행을 선으로 연결">
+        <g stroke="#9db7e2" stroke-width="1.2">
+          <line x1="58" y1="28" x2="162" y2="28"/><line x1="58" y1="28" x2="162" y2="62"/><line x1="58" y1="28" x2="162" y2="96"/>
+          <line x1="58" y1="62" x2="162" y2="28"/><line x1="58" y1="62" x2="162" y2="62"/><line x1="58" y1="62" x2="162" y2="96"/>
+          <line x1="58" y1="96" x2="162" y2="28"/><line x1="58" y1="96" x2="162" y2="62"/><line x1="58" y1="96" x2="162" y2="96"/>
+        </g>
+        <g fill="#2b5fb0"><rect x="30" y="18" width="28" height="20" rx="4"/><rect x="30" y="52" width="28" height="20" rx="4"/><rect x="30" y="86" width="28" height="20" rx="4"/></g>
+        <g fill="#2f9e64"><rect x="162" y="18" width="28" height="20" rx="4"/><rect x="162" y="52" width="28" height="20" rx="4"/><rect x="162" y="86" width="28" height="20" rx="4"/></g>
+        <text x="110" y="126" font-size="11" text-anchor="middle" fill="#5f6577">모든 회원 × 모든 구매</text>
+      </svg>
+      <h4>CROSS JOIN</h4>
+      <p>짝을 따지지 않고 <b>모든 조합</b>. 의미 없는 행이 대부분</p>
+      <span class="cnt">결과 120행 (10 × 12)</span>
+    </div>
+  </div>
+
+  <div class="box note"><b class="t">SELF JOIN도 있어요</b>한 테이블을 자기 자신과 JOIN하는 것입니다. 예를 들어 회원 테이블에 “추천인 아이디” 컬럼이 있다면, 회원 테이블끼리 이어서 “누가 누구를 추천했는지”를 볼 수 있습니다. 우리 데이터에는 해당 컬럼이 없어 이름만 알아 둡니다.</div>
+  <div class="box tip"><b class="t">도형은 이해를 돕는 그림일 뿐</b>JOIN은 실제로는 <b>행과 행을 짝짓는 것</b>입니다. dino 한 명이 구매 2건과 짝지어지면 결과에는 dino가 <b>2행</b> 나옵니다. 원 그림만으로는 이 점이 보이지 않으니, 다음 장의 짝짓기 그림으로 확인하세요.</div>
+</section>
+
+<!-- 11 -->
+<section id="s11">
+  <h2><span class="num">11</span><span>INNER JOIN 실습</span></h2>
+  <p class="lead">판매자의 질문: “구매 기록마다 <b>누가 샀고, 어디로 보내야</b> 하지?”</p>
+
+  <h3>기본 문법</h3>
+  <div class="codebox"><button class="copy">복사</button><pre><span class="k">SELECT</span> 보고 싶은 컬럼
+<span class="k">FROM</span> 테이블A
+<span class="k">INNER JOIN</span> 테이블B <span class="k">ON</span> 테이블A.연결컬럼 = 테이블B.연결컬럼;</pre></div>
+  <ul>
+    <li><code>INNER JOIN</code>: 두 테이블을 잇겠다. (<code>INNER</code>를 생략하고 <code>JOIN</code>만 써도 INNER JOIN)</li>
+    <li><code>ON</code>: <b>무엇이 같을 때</b> 짝을 지을지. 우리는 <code>userTBL.userID = buyTBL.userID</code></li>
+    <li><code>테이블명.컬럼명</code>: 두 테이블에 같은 이름(userID)의 컬럼이 있으니 어느 테이블 것인지 밝혀 줍니다.</li>
+  </ul>
+
+  <h3>짝짓기 그림으로 이해하기</h3>
+  <p class="lg">같은 색끼리 userID가 같아서 짝이 지어집니다. 회색 회원은 구매 기록이 없어 INNER JOIN 결과에서 <b>빠집니다</b>.</p>
+  <div class="match">
+    <div><b>userTBL</b>
+      <table class="result">
+        <tr><th>userID</th><th>name</th></tr>
+        <tr class="c1"><td>dino</td><td>홍길동</td></tr>
+        <tr class="c2"><td>tree</td><td>이순신</td></tr>
+        <tr class="nomatch"><td>sun</td><td>임꺽정 (짝 없음)</td></tr>
+        <tr class="c3"><td>Yu123</td><td>김유정</td></tr>
+        <tr class="c4"><td>Mun2</td><td>이문열</td></tr>
+        <tr class="nomatch"><td>Dong</td><td>김동리 (짝 없음)</td></tr>
+        <tr class="c5"><td>Lee346</td><td>이효석</td></tr>
+        <tr class="c6"><td>Young</td><td>이영도</td></tr>
+        <tr class="nomatch"><td>GongJiyoung1123</td><td>공지영 (짝 없음)</td></tr>
+        <tr class="c7"><td>Jang09</td><td>장정일</td></tr>
+      </table></div>
+    <div><b>buyTBL</b>
+      <table class="result">
+        <tr><th>No</th><th>userID</th><th>ProductName</th><th>Qty</th></tr>
+        <tr class="c1"><td>1</td><td>dino</td><td>수박</td><td>1</td></tr>
+        <tr class="c2"><td>2</td><td>tree</td><td>수박쥬스</td><td>1</td></tr>
+        <tr class="c3"><td>3</td><td>Yu123</td><td>라면</td><td>2</td></tr>
+        <tr class="c4"><td>4</td><td>Mun2</td><td>노트북</td><td>1</td></tr>
+        <tr class="c1"><td>5</td><td>dino</td><td>딸기</td><td>1</td></tr>
+        <tr class="c5"><td>6</td><td>Lee346</td><td>아이패드</td><td>1</td></tr>
+        <tr class="c5"><td>7</td><td>Lee346</td><td>고양이사료</td><td>3</td></tr>
+        <tr class="c5"><td>8</td><td>Lee346</td><td>화장품</td><td>1</td></tr>
+        <tr class="c7"><td>9</td><td>Jang09</td><td>롤화장지</td><td>1</td></tr>
+        <tr class="c2"><td>10</td><td>tree</td><td>페브리즈</td><td>4</td></tr>
+        <tr class="c2"><td>11</td><td>tree</td><td>치약</td><td>1</td></tr>
+        <tr class="c6"><td>12</td><td>Young</td><td>포카리스웨트</td><td>1</td></tr>
+      </table></div>
+  </div>
+
+  <div class="diagram">
+    <div class="cap">📐 다이어그램 · INNER JOIN이 행을 만드는 과정 (dino의 경우)</div>
+    <svg viewBox="0 0 860 300" role="img" aria-label="userTBL의 dino 한 행이 buyTBL의 dino 구매 두 행과 각각 짝지어져 결과 두 행이 만들어지고, 구매가 없는 sun은 결과에서 빠지는 그림">
+      <defs><marker id="ah" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#5f6577"/></marker></defs>
+      <g font-family="Pretendard,'Malgun Gothic',sans-serif">
+        <text x="20" y="22" font-size="14" font-weight="800" fill="#2b5fb0">userTBL</text>
+        <text x="300" y="22" font-size="14" font-weight="800" fill="#2b5fb0">buyTBL</text>
+        <text x="580" y="22" font-size="14" font-weight="800" fill="#2b5fb0">INNER JOIN 결과</text>
+        <!-- user dino -->
+        <rect x="20" y="104" width="230" height="44" rx="8" fill="#dff1e6" stroke="#1f7a4d" stroke-width="1.5"/>
+        <text x="32" y="124" font-size="13" font-weight="700" fill="#1d2130">dino</text>
+        <text x="32" y="141" font-size="12" fill="#1d2130">홍길동 · 제주도 애월읍</text>
+        <!-- buy rows -->
+        <rect x="300" y="50" width="210" height="44" rx="8" fill="#dff1e6" stroke="#1f7a4d" stroke-width="1.5"/>
+        <text x="312" y="70" font-size="13" font-weight="700" fill="#1d2130">1번 · dino</text>
+        <text x="312" y="87" font-size="12" fill="#1d2130">수박 · 9000.00 · 1개</text>
+        <rect x="300" y="160" width="210" height="44" rx="8" fill="#dff1e6" stroke="#1f7a4d" stroke-width="1.5"/>
+        <text x="312" y="180" font-size="13" font-weight="700" fill="#1d2130">5번 · dino</text>
+        <text x="312" y="197" font-size="12" fill="#1d2130">딸기 · 9000.00 · 1개</text>
+        <!-- links -->
+        <line x1="250" y1="118" x2="298" y2="76" stroke="#1f7a4d" stroke-width="2" marker-end="url(#ah)"/>
+        <line x1="250" y1="134" x2="298" y2="178" stroke="#1f7a4d" stroke-width="2" marker-end="url(#ah)"/>
+        <text x="150" y="96" font-size="11.5" fill="#1f7a4d" font-weight="700">ON userID 같음 →</text>
+        <!-- results -->
+        <rect x="580" y="50" width="262" height="44" rx="8" fill="#fff" stroke="#2b5fb0" stroke-width="1.5"/>
+        <text x="592" y="70" font-size="12.5" font-weight="700" fill="#1d2130">dino · 홍길동 · 제주도 애월읍</text>
+        <text x="592" y="87" font-size="12" fill="#2b5fb0">+ 수박 · 9000.00 · 1개</text>
+        <rect x="580" y="160" width="262" height="44" rx="8" fill="#fff" stroke="#2b5fb0" stroke-width="1.5"/>
+        <text x="592" y="180" font-size="12.5" font-weight="700" fill="#1d2130">dino · 홍길동 · 제주도 애월읍</text>
+        <text x="592" y="197" font-size="12" fill="#2b5fb0">+ 딸기 · 9000.00 · 1개</text>
+        <line x1="510" y1="72" x2="576" y2="72" stroke="#5f6577" stroke-width="1.6" marker-end="url(#ah)"/>
+        <line x1="510" y1="182" x2="576" y2="182" stroke="#5f6577" stroke-width="1.6" marker-end="url(#ah)"/>
+        <!-- sun no match -->
+        <rect x="20" y="236" width="230" height="44" rx="8" fill="#f3f4f7" stroke="#b9bfcc" stroke-dasharray="4 3"/>
+        <text x="32" y="256" font-size="13" font-weight="700" fill="#6b7282">sun</text>
+        <text x="32" y="273" font-size="12" fill="#6b7282">임꺽정 · 강원도 태백시</text>
+        <line x1="250" y1="258" x2="300" y2="258" stroke="#b3261e" stroke-width="2" stroke-dasharray="5 4"/>
+        <text x="306" y="263" font-size="13" font-weight="700" fill="#b3261e">✕ buyTBL에 sun이 없음 → 결과에서 제외</text>
+      </g>
+    </svg>
+    <p class="lg" style="margin:8px 0 0">회원 1행 × 짝이 맞는 구매 2행 = 결과 2행. 회원 정보가 구매 건수만큼 복제되어 붙습니다.</p>
+  </div>
+
+  <h3>① 두 테이블의 모든 컬럼 붙여 보기</h3>
+  <div class="codebox"><button class="copy">복사</button><pre><span class="c">-- INNER JOIN: 양쪽 테이블에서 userID가 일치하는 행만 반환</span>
+<span class="k">SELECT</span> userTBL.*, buyTBL.*
+<span class="k">FROM</span> userTBL
+<span class="k">INNER JOIN</span> buyTBL <span class="k">ON</span> userTBL.userID = buyTBL.userID;</pre></div>
+  <p>결과는 <b>12행</b>, 컬럼은 userTBL 7개 + buyTBL 7개 = <b>14개</b>입니다. userID 컬럼이 양쪽에서 와서 두 번 나옵니다. dino 행만 일부 컬럼을 보면 이렇습니다.</p>
+  <div class="wide"><table class="result">
+    <tr><th>userID</th><th>name</th><th>address</th><th>…</th><th>userID</th><th>OrderDetailNumber</th><th>ProductName</th><th>ProductPrice</th><th>Quantity</th></tr>
+    <tr class="c1"><td>dino</td><td>홍길동</td><td>제주도 애월읍</td><td>…</td><td>dino</td><td>1</td><td>수박</td><td>9000.00</td><td>1</td></tr>
+    <tr class="c1"><td>dino</td><td>홍길동</td><td>제주도 애월읍</td><td>…</td><td>dino</td><td>5</td><td>딸기</td><td>9000.00</td><td>1</td></tr>
+  </table></div>
+  <div class="box tip"><b class="t">핵심 포인트</b>dino의 회원 정보는 userTBL에 <b>한 번만</b> 저장되어 있지만, JOIN 결과에는 구매 건수만큼 <b>2번</b> 나옵니다. 저장할 때는 나눠서(정규화), 볼 때는 합쳐서(JOIN) 보는 것입니다.</div>
+
+  <h3>② 두 테이블을 합쳐서 userID와 Quantity만 보기</h3>
+  <div class="codebox"><button class="copy">복사</button><pre><span class="k">SELECT</span> userTBL.userID, buyTBL.Quantity
+<span class="k">FROM</span> userTBL
+<span class="k">INNER JOIN</span> buyTBL <span class="k">ON</span> userTBL.userID = buyTBL.userID;</pre></div>
+  <div class="box warn"><b class="t">자주 나는 오류: Column 'userID' in field list is ambiguous</b><code>SELECT userID, Quantity ...</code>처럼 테이블 이름 없이 <code>userID</code>만 쓰면, 두 테이블 모두에 userID가 있어서 MySQL이 어느 쪽인지 몰라 오류를 냅니다. <b>양쪽에 다 있는 컬럼은 반드시 <code>테이블명.컬럼명</code></b>으로 씁니다. Quantity처럼 한쪽에만 있는 컬럼은 생략해도 동작하지만, 읽기 쉽게 붙여 주는 것을 권장합니다.</div>
+</section>
+
+<!-- 12 -->
+<section id="s12">
+  <h2><span class="num">12</span><span>원하는 열만 보기 · 별칭(AS)</span></h2>
+  <p class="lead">택배 송장에 필요한 정보만 뽑아 봅시다: <b>아이디, 상품명, 가격, 주소</b></p>
+  <div class="codebox"><button class="copy">복사</button><pre><span class="k">SELECT</span> userTBL.userID, buyTBL.ProductName, buyTBL.ProductPrice, userTBL.address
+<span class="k">FROM</span> userTBL
+<span class="k">INNER JOIN</span> buyTBL <span class="k">ON</span> userTBL.userID = buyTBL.userID;</pre></div>
+  <p class="lg">예상 결과 (행 순서는 실행 환경에 따라 다를 수 있습니다)</p>
+  <table class="result">
+    <tr><th>userID</th><th>ProductName</th><th>ProductPrice</th><th>address</th></tr>
+    <tr class="c1"><td>dino</td><td>수박</td><td>9000.00</td><td class="hl">제주도 애월읍</td></tr>
+    <tr class="c2"><td>tree</td><td>수박쥬스</td><td>9000.00</td><td>여수시 오동도로 61</td></tr>
+    <tr class="c3"><td>Yu123</td><td>라면</td><td>12000.00</td><td>서울시 압구정동</td></tr>
+    <tr class="c4"><td>Mun2</td><td>노트북</td><td>1025000.58</td><td>수원시 팔달구</td></tr>
+    <tr class="c1"><td>dino</td><td>딸기</td><td>9000.00</td><td class="hl">제주도 애월읍</td></tr>
+    <tr class="c5"><td>Lee346</td><td>아이패드</td><td>9000.00</td><td>경남 창원시 마산동</td></tr>
+    <tr class="c5"><td>Lee346</td><td>고양이사료</td><td>42000.00</td><td>경남 창원시 마산동</td></tr>
+    <tr class="c5"><td>Lee346</td><td>화장품</td><td>52000.00</td><td>경남 창원시 마산동</td></tr>
+    <tr class="c7"><td>Jang09</td><td>롤화장지</td><td>23000.00</td><td>부산 동구 초량동</td></tr>
+    <tr class="c2"><td>tree</td><td>페브리즈</td><td>36000.00</td><td>여수시 오동도로 61</td></tr>
+    <tr class="c2"><td>tree</td><td>치약</td><td>15000.00</td><td>여수시 오동도로 61</td></tr>
+    <tr class="c6"><td>Young</td><td>포카리스웨트</td><td>23000.00</td><td>동해 천곡동</td></tr>
+  </table>
+  <div class="box tip"><b class="t">정규화의 효과를 확인하세요</b>9장에서 dino 주소를 userTBL에서 <b>한 번만</b> 바꿨는데, JOIN 결과에서는 dino의 구매 2건 모두에 새 주소 <b>제주도 애월읍</b>이 나옵니다. 1장의 “수정 이상”이 사라진 것입니다.</div>
+
+  <h3>별칭(AS)으로 짧고 보기 좋게</h3>
+  <div class="codebox"><button class="copy">복사</button><pre><span class="k">SELECT</span> u.userID <span class="k">AS</span> <span class="s">'사용자 ID'</span>, b.ProductName <span class="k">AS</span> <span class="s">'상품 이름'</span>, b.ProductPrice <span class="k">AS</span> <span class="s">'가격'</span>, u.address <span class="k">AS</span> <span class="s">'주소'</span>
+<span class="k">FROM</span> userTBL <span class="k">AS</span> u
+<span class="k">INNER JOIN</span> buyTBL <span class="k">AS</span> b <span class="k">ON</span> u.userID = b.userID;</pre></div>
+  <table>
+    <tr><th>별칭 종류</th><th>예</th><th>효과</th></tr>
+    <tr><td><b>테이블 별칭</b></td><td><code>userTBL AS u</code></td><td>이후 <code>userTBL.userID</code> 대신 <code>u.userID</code>로 짧게</td></tr>
+    <tr><td><b>컬럼 별칭</b></td><td><code>b.ProductName AS '상품 이름'</code></td><td>결과 화면의 제목을 한글로. 공백이 있으면 따옴표로 감쌈</td></tr>
+  </table>
+  <table class="result">
+    <tr><th>사용자 ID</th><th>상품 이름</th><th>가격</th><th>주소</th></tr>
+    <tr class="c1"><td>dino</td><td>수박</td><td>9000.00</td><td>제주도 애월읍</td></tr>
+    <tr class="c1"><td>dino</td><td>딸기</td><td>9000.00</td><td>제주도 애월읍</td></tr>
+    <tr><td colspan="4" class="lg">… 총 12행</td></tr>
+  </table>
+  <div class="box note"><b class="t">dino의 구매 내역만 보려면?</b>JOIN 뒤에 WHERE를 붙이면 됩니다. Step 1에서 배운 WHERE가 그대로 쓰입니다.<br>
+  <code>SELECT u.name, b.ProductName FROM userTBL u INNER JOIN buyTBL b ON u.userID = b.userID WHERE u.userID = 'dino';</code></div>
+</section>
+
+<!-- 13 -->
+<section id="s13">
+  <h2><span class="num">13</span><span>집계 · 물건을 가장 많이 산 3명</span></h2>
+  <p class="lead">여러 행을 묶어 개수나 합계를 구하는 것을 <b>집계</b>라고 합니다.</p>
+  <table>
+    <tr><th>키워드</th><th>하는 일</th></tr>
+    <tr><td><code>COUNT(*)</code></td><td>행의 개수</td></tr>
+    <tr><td><code>SUM(컬럼)</code></td><td>합계</td></tr>
+    <tr><td><code>GROUP BY 컬럼</code></td><td>같은 값끼리 묶기</td></tr>
+    <tr><td><code>ORDER BY 컬럼 DESC</code></td><td>정렬 (ASC 오름차순, DESC 내림차순)</td></tr>
+    <tr><td><code>LIMIT n</code></td><td>위에서부터 n행만</td></tr>
+  </table>
+
+  <h3>성별 회원 수</h3>
+  <div class="codebox"><button class="copy">복사</button><pre><span class="k">SELECT</span> gender, <span class="k">COUNT</span>(*) <span class="k">AS</span> userCount
+<span class="k">FROM</span> userTBL
+<span class="k">GROUP BY</span> gender;</pre></div>
+  <table class="result" style="max-width:320px">
+    <tr><th>gender</th><th>userCount</th></tr>
+    <tr><td>Female</td><td>2</td></tr>
+    <tr><td>Male</td><td>8</td></tr>
+  </table>
+
+  <h3>주소에 ‘서울’이 들어간 회원 수</h3>
+  <div class="codebox"><button class="copy">복사</button><pre><span class="k">SELECT</span> address, <span class="k">COUNT</span>(*) <span class="k">AS</span> userCount
+<span class="k">FROM</span> userTBL
+<span class="k">WHERE</span> address <span class="k">LIKE</span> <span class="s">'%서울%'</span>
+<span class="k">GROUP BY</span> address;</pre></div>
+  <table class="result" style="max-width:380px">
+    <tr><th>address</th><th>userCount</th></tr>
+    <tr><td>서울시 압구정동</td><td>1</td></tr>
+  </table>
+  <div class="box note"><b class="t">결과가 왜 1명뿐일까?</b>원래 서울 회원은 sun과 Yu123 두 명이었지만, 9장에서 sun이 <b>강원도 태백시</b>로 이사했습니다. 또 <code>GROUP BY address</code>는 <b>주소 문자열 전체</b>가 같은 것끼리 묶습니다. 서울 회원이 몇 명인지 <b>숫자 하나</b>만 필요하면 GROUP BY 없이 이렇게 씁니다.<br>
+  <code>SELECT COUNT(*) AS 서울회원수 FROM userTBL WHERE address LIKE '%서울%';</code></div>
+
+  <h3>JOIN + 집계: 물건을 가장 많이 구매한 상위 3명</h3>
+  <div class="codebox"><button class="copy">복사</button><pre><span class="k">SELECT</span> userTBL.userID, <span class="k">SUM</span>(buyTBL.Quantity) <span class="k">AS</span> totalQuantity
+<span class="k">FROM</span> userTBL
+<span class="k">INNER JOIN</span> buyTBL <span class="k">ON</span> userTBL.userID = buyTBL.userID
+<span class="k">GROUP BY</span> userTBL.userID          <span class="c">-- ② 회원별로 묶어서 수량 합계</span>
+<span class="k">ORDER BY</span> totalQuantity <span class="k">DESC</span>      <span class="c">-- ③ 많이 산 순서로 정렬</span>
+<span class="k">LIMIT</span> 3;                          <span class="c">-- ④ 위에서 3명만</span>
+<span class="c">-- ① FROM ~ ON: 먼저 두 테이블을 합침</span></pre></div>
+  <div class="diagram">
+    <div class="cap">📐 다이어그램 · 쿼리는 쓰는 순서와 실행되는 순서가 다르다</div>
+    <div class="pipe">
+      <div class="p"><b>① FROM · JOIN · ON</b>두 테이블을 짝지어 합침<br><span class="rows">12행</span></div>
+      <div class="a">➜</div>
+      <div class="p"><b>② GROUP BY userID</b>같은 회원끼리 묶음<br><span class="rows">7묶음</span></div>
+      <div class="a">➜</div>
+      <div class="p"><b>③ SELECT · SUM</b>묶음마다 수량 합계<br><span class="rows">7행</span></div>
+      <div class="a">➜</div>
+      <div class="p"><b>④ ORDER BY DESC</b>합계가 큰 순서로 정렬<br><span class="rows">7행</span></div>
+      <div class="a">➜</div>
+      <div class="p"><b>⑤ LIMIT 3</b>위에서 3행만 남김<br><span class="rows">3행</span></div>
+    </div>
+    <p class="lg" style="margin:10px 0 0">WHERE가 있다면 ①과 ② 사이에서 실행됩니다. SELECT에서 붙인 별칭 <code>totalQuantity</code>를 ORDER BY에서 쓸 수 있는 이유도, SELECT(③)가 ORDER BY(④)보다 먼저 실행되기 때문입니다.</p>
+  </div>
+  <p>전체 회원별 합계를 먼저 보면 이렇습니다.</p>
+  <table class="result" style="max-width:460px">
+    <tr><th>순위</th><th>userID</th><th>계산</th><th>totalQuantity</th></tr>
+    <tr class="c2"><td>1</td><td>tree</td><td>1 + 4 + 1</td><td>6</td></tr>
+    <tr class="c5"><td>2</td><td>Lee346</td><td>1 + 3 + 1</td><td>5</td></tr>
+    <tr class="c1"><td>3?</td><td>dino</td><td>1 + 1</td><td class="hl">2</td></tr>
+    <tr class="c3"><td>3?</td><td>Yu123</td><td>2</td><td class="hl">2</td></tr>
+    <tr><td>5</td><td>Mun2, Jang09, Young</td><td>각 1</td><td>1</td></tr>
+  </table>
+  <div class="box warn"><b class="t">동점이면 누가 3등?</b>dino와 Yu123이 2개로 동점입니다. <code>LIMIT 3</code>은 정렬된 결과에서 세 줄만 자를 뿐이라, 동점자 중 <b>누가 나올지 보장되지 않습니다</b>. 결과를 항상 같게 하려면 두 번째 정렬 기준을 추가하세요.<br>
+  <code>ORDER BY totalQuantity DESC, userTBL.userID ASC</code> → 아이디 알파벳순으로 <b>dino</b>가 3위</div>
+</section>
+
+<!-- 14 -->
+<section id="s14">
+  <h2><span class="num">14</span><span>뷰(VIEW) · 자주 쓰는 JOIN을 저장해 두기</span></h2>
+  <p class="lead">판매자는 매일 같은 송장 조회를 합니다. 긴 JOIN 문을 매번 쓰는 대신 <b>이름을 붙여 저장</b>해 둘 수 있습니다. 이것이 <b>뷰(VIEW)</b>, 즉 <b>가상 테이블</b>입니다.</p>
+  <div class="codebox"><button class="copy">복사</button><pre><span class="c">-- 12장의 SELECT 앞에 첫 줄만 추가하면 뷰 생성</span>
+<span class="k">CREATE VIEW</span> user_buy_view <span class="k">AS</span>
+<span class="k">SELECT</span> userTBL.userID, buyTBL.ProductName, buyTBL.ProductPrice, userTBL.address
+<span class="k">FROM</span> userTBL
+<span class="k">INNER JOIN</span> buyTBL <span class="k">ON</span> userTBL.userID = buyTBL.userID;
+
+<span class="c">-- 뷰 보기: 테이블처럼 SELECT</span>
+<span class="k">SELECT</span> * <span class="k">FROM</span> user_buy_view;
+
+<span class="c">-- 뷰에도 WHERE 사용 가능</span>
+<span class="k">SELECT</span> * <span class="k">FROM</span> user_buy_view <span class="k">WHERE</span> userID = <span class="s">'dino'</span>;</pre></div>
+  <div class="diagram">
+    <div class="cap">📐 다이어그램 · 뷰는 필요한 부분만 보여 주는 창문</div>
+    <div class="vw">
+      <div class="col">
+        <div class="mini"><div class="h">userTBL (원본)</div><div class="b"><b>userID</b><br><span class="hide">password</span><br><span class="hide">name · gender</span><br><span class="hide">phoneNumber · email</span><br><b>address</b></div></div>
+        <div class="mini"><div class="h">buyTBL (원본)</div><div class="b"><span class="hide">OrderDate · 번호 · 상품코드</span><br><b>ProductName</b><br><b>ProductPrice</b><br><span class="hide">Quantity</span></div></div>
+      </div>
+      <div class="arr" style="font-size:22px;color:var(--muted)">➜</div>
+      <div class="glass"><b>🪟 user_buy_view</b><br>저장된 것: JOIN 하는 SELECT 문<br>데이터 복사본은 없음<br><br>보이는 컬럼<br>userID · ProductName<br>ProductPrice · address</div>
+      <div class="arr" style="font-size:22px;color:var(--muted)">➜</div>
+      <div class="person"><div class="ic">🚚</div>택배 담당자<br><span class="lg">비밀번호·전화번호는<br>볼 수 없음</span></div>
+    </div>
+    <p class="lg" style="margin:10px 0 0">굵은 글씨 컬럼만 뷰로 보입니다. <code>SELECT * FROM user_buy_view</code>를 실행할 때마다 원본 두 테이블을 그 자리에서 JOIN해서 보여 줍니다.</p>
+  </div>
+  <table>
+    <tr><th>뷰의 장점</th><th>쇼핑몰 예</th></tr>
+    <tr><td><b>복잡한 쿼리 단순화</b></td><td>긴 JOIN 문 대신 <code>SELECT * FROM user_buy_view</code> 한 줄</td></tr>
+    <tr><td><b>보안 강화</b></td><td>뷰에는 <b>password, 전화번호가 없습니다</b>. 택배 담당자에게 뷰만 보여 주면 민감한 정보는 볼 수 없습니다</td></tr>
+    <tr><td><b>재사용성</b></td><td>여러 사람이 같은 조회를 똑같이 사용</td></tr>
+    <tr><td><b>항상 최신 데이터</b></td><td>뷰는 데이터를 복사하지 않고 <b>조회할 때마다 원본 테이블을 읽습니다</b>. dino가 새로 주문하면 뷰에도 바로 보입니다</td></tr>
+  </table>
+  <div class="codebox"><button class="copy">복사</button><pre><span class="c">-- 뷰 삭제 (원본 테이블과 데이터는 그대로)</span>
+<span class="k">DROP VIEW IF EXISTS</span> user_buy_view;</pre></div>
+</section>
+
+<!-- 15 -->
+<section id="s15">
+  <h2><span class="num">15</span><span>조회 결과로 새 테이블 만들기 · 이름 바꾸기</span></h2>
+  <p class="lead">“여성 회원 대상 이벤트”를 위해 여성 회원만 따로 테이블로 만들어 봅니다.</p>
+  <div class="codebox"><button class="copy">복사</button><pre><span class="c">-- 성별이 Female인 회원만 담은 새 테이블 femaleUsers 생성</span>
+<span class="k">CREATE TABLE</span> femaleUsers <span class="k">AS</span>
+<span class="k">SELECT</span> *
+<span class="k">FROM</span> userTBL
+<span class="k">WHERE</span> gender = <span class="s">'Female'</span>;
+
+<span class="k">SHOW TABLES</span>;                  <span class="c">-- buyTBL, femaleUsers, userTBL</span>
+<span class="k">SELECT</span> * <span class="k">FROM</span> femaleUsers;     <span class="c">-- 김유정(Yu123), 공지영(GongJiyoung1123)</span>
+
+<span class="c">-- 테이블 이름 변경</span>
+<span class="k">RENAME TABLE</span> femaleUsers <span class="k">TO</span> femaleUsers_member;
+<span class="k">SELECT</span> * <span class="k">FROM</span> femaleUsers_member;
+
+<span class="c">-- 컬럼 이름 · 타입 변경 (Step 1에서 예고한 ALTER)</span>
+<span class="k">ALTER TABLE</span> femaleUsers_member <span class="k">CHANGE</span> name memberName <span class="n">VARCHAR</span>(20) <span class="k">NOT NULL</span>;
+<span class="k">DESC</span> femaleUsers_member;</pre></div>
+  <table>
+    <tr><th></th><th>VIEW (14장)</th><th>CREATE TABLE … AS SELECT</th></tr>
+    <tr><td>정체</td><td>저장된 <b>SELECT 문</b> (가상 테이블)</td><td>데이터를 <b>복사한 진짜 테이블</b></td></tr>
+    <tr><td>원본이 바뀌면</td><td>바로 반영됨</td><td>반영 안 됨 (만든 순간의 사진)</td></tr>
+    <tr><td>기본키</td><td>—</td><td><b>복사되지 않음</b> (<code>DESC</code>로 확인하면 Key 칸이 비어 있음)</td></tr>
+  </table>
+  <table>
+    <tr><th>명령</th><th>바꾸는 것</th></tr>
+    <tr><td><code>RENAME TABLE 옛이름 TO 새이름</code></td><td>테이블 이름</td></tr>
+    <tr><td><code>ALTER TABLE 테이블 CHANGE 옛컬럼 새컬럼 타입 제약조건</code></td><td>컬럼 이름과 타입을 한 번에 (타입을 꼭 다시 써야 함)</td></tr>
+  </table>
+  <div class="codebox"><button class="copy">복사</button><pre><span class="k">DROP TABLE</span> femaleUsers_member;   <span class="c">-- 실습용 테이블 삭제</span>
+<span class="k">SHOW TABLES</span>;</pre></div>
+</section>
+
+<!-- 16 -->
+<section id="s16">
+  <h2><span class="num">16</span><span>dino가 탈퇴하면? · 외래키가 필요한 이유</span></h2>
+  <p class="lead">원본 파일의 회원 삭제·아이디 변경 쿼리를 실행해 보고, 구매 기록에 무슨 일이 생기는지 확인합니다.</p>
+
+  <h3>① dino 탈퇴</h3>
+  <div class="codebox"><button class="copy">복사</button><pre><span class="c">-- 기본키(userID) 조건이므로 안전 모드에서도 실행됨</span>
+<span class="k">DELETE FROM</span> userTBL <span class="k">WHERE</span> userID = <span class="s">'dino'</span>;
+
+<span class="c">-- 구매 기록은?</span>
+<span class="k">SELECT</span> * <span class="k">FROM</span> buyTBL <span class="k">WHERE</span> userID = <span class="s">'dino'</span>;   <span class="c">-- 2건 그대로 남아 있음!</span>
+
+<span class="c">-- INNER JOIN 결과는?</span>
+<span class="k">SELECT</span> u.userID, b.ProductName, u.address
+<span class="k">FROM</span> userTBL u <span class="k">INNER JOIN</span> buyTBL b <span class="k">ON</span> u.userID = b.userID;   <span class="c">-- 10행 (dino 2건 사라짐)</span></pre></div>
+  <table class="result">
+    <tr><th>OrderDetailNumber</th><th>userID</th><th>ProductName</th><th>상태</th></tr>
+    <tr class="gone"><td>1</td><td>dino</td><td>수박</td><td>회원이 없는 구매 기록 → 어디로 배송?</td></tr>
+    <tr class="gone"><td>5</td><td>dino</td><td>딸기</td><td>회원이 없는 구매 기록</td></tr>
+  </table>
+  <div class="diagram">
+    <div class="cap">📐 다이어그램 · 외래키가 없을 때 생기는 고아 데이터</div>
+    <svg viewBox="0 0 860 250" role="img" aria-label="userTBL에서 dino가 삭제되어 buyTBL의 dino 구매 1번과 5번이 연결할 회원을 잃은 그림. 다른 회원의 구매는 정상 연결">
+      <defs><marker id="ah2" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#2b5fb0"/></marker></defs>
+      <g font-family="Pretendard,'Malgun Gothic',sans-serif">
+        <text x="20" y="22" font-size="14" font-weight="800" fill="#2b5fb0">userTBL (부모)</text>
+        <text x="500" y="22" font-size="14" font-weight="800" fill="#2b5fb0">buyTBL (자식)</text>
+        <rect x="20" y="40" width="250" height="40" rx="8" fill="#fdecea" stroke="#b3261e" stroke-width="1.5" stroke-dasharray="5 4"/>
+        <text x="34" y="65" font-size="13" fill="#b3261e" font-weight="700" text-decoration="line-through">dino · 홍길동</text>
+        <text x="150" y="65" font-size="12" fill="#b3261e">← DELETE로 삭제됨</text>
+        <rect x="20" y="100" width="250" height="40" rx="8" fill="#e3ecfb" stroke="#2b5fb0" stroke-width="1.5"/>
+        <text x="34" y="125" font-size="13" fill="#1d2130" font-weight="700">tree · 이순신</text>
+        <rect x="20" y="160" width="250" height="40" rx="8" fill="#ece3fb" stroke="#2b5fb0" stroke-width="1.5"/>
+        <text x="34" y="185" font-size="13" fill="#1d2130" font-weight="700">Lee346 · 이효석</text>
+        <text x="34" y="228" font-size="12" fill="#5f6577">… 나머지 회원</text>
+
+        <rect x="500" y="40" width="340" height="40" rx="8" fill="#fdecea" stroke="#b3261e" stroke-width="1.5"/>
+        <text x="514" y="65" font-size="13" fill="#9a3b35" font-weight="700">1번 · dino · 수박  ⚠ 주인 없음</text>
+        <rect x="500" y="88" width="340" height="40" rx="8" fill="#fdecea" stroke="#b3261e" stroke-width="1.5"/>
+        <text x="514" y="113" font-size="13" fill="#9a3b35" font-weight="700">5번 · dino · 딸기  ⚠ 주인 없음</text>
+        <rect x="500" y="136" width="340" height="40" rx="8" fill="#e3ecfb" stroke="#2b5fb0" stroke-width="1.5"/>
+        <text x="514" y="161" font-size="13" fill="#1d2130">2번 · tree · 수박쥬스</text>
+        <rect x="500" y="184" width="340" height="40" rx="8" fill="#ece3fb" stroke="#2b5fb0" stroke-width="1.5"/>
+        <text x="514" y="209" font-size="13" fill="#1d2130">6번 · Lee346 · 아이패드</text>
+
+        <line x1="498" y1="60" x2="272" y2="60" stroke="#b3261e" stroke-width="2" stroke-dasharray="6 5"/>
+        <line x1="498" y1="108" x2="272" y2="66" stroke="#b3261e" stroke-width="2" stroke-dasharray="6 5"/>
+        <text x="352" y="52" font-size="16" font-weight="800" fill="#b3261e">✕</text>
+        <line x1="498" y1="156" x2="274" y2="122" stroke="#2b5fb0" stroke-width="2" marker-end="url(#ah2)"/>
+        <line x1="498" y1="204" x2="274" y2="182" stroke="#2b5fb0" stroke-width="2" marker-end="url(#ah2)"/>
+        <text x="330" y="246" font-size="12" fill="#5f6577">파란 화살표: userID로 회원을 찾아감 · 빨간 점선: 찾아갈 회원이 없음</text>
+      </g>
+    </svg>
+  </div>
+  <p>짝(회원)을 잃은 구매 기록을 <b>고아 데이터</b>라고 합니다. INNER JOIN은 짝이 있는 행만 보여 주므로 화면에서는 조용히 사라지지만, 데이터는 남아 있습니다. 매출 합계와 송장 목록이 서로 맞지 않는 원인이 됩니다.</p>
+  <div class="box tip"><b class="t">RIGHT JOIN으로 고아 데이터 찾기</b>10장에서 RIGHT JOIN은 “지금은 INNER와 같다”고 했습니다. dino가 탈퇴한 지금 실행하면 차이가 보입니다.<br>
+  <code>SELECT b.OrderDetailNumber, b.userID, u.name FROM userTBL u RIGHT JOIN buyTBL b ON u.userID = b.userID;</code><br>
+  → 12행이 나오고, 1번·5번 주문의 <code>name</code>은 <b>NULL</b>입니다.</div>
+
+  <h3>② dino 복구 후 아이디 변경</h3>
+  <div class="codebox"><button class="copy">복사</button><pre><span class="c">-- dino 다시 가입 (이사한 주소로)</span>
+<span class="k">INSERT INTO</span> userTBL(userID, password, name, gender, phoneNumber, email, address)
+<span class="k">VALUES</span>(<span class="s">'dino'</span>, <span class="s">'starEarth'</span>, <span class="s">'홍길동'</span>, <span class="s">'Male'</span>, <span class="s">'01012345678'</span>, <span class="s">'ysboo2@naver.com'</span>, <span class="s">'제주도 애월읍'</span>);
+
+<span class="c">-- 아이디를 dino → dino99로 변경</span>
+<span class="k">UPDATE</span> userTBL
+<span class="k">SET</span> userID = <span class="s">'dino99'</span>, password = <span class="s">'starEarth99'</span>
+<span class="k">WHERE</span> userID = <span class="s">'dino'</span>;
+
+<span class="k">SELECT</span> * <span class="k">FROM</span> buyTBL <span class="k">WHERE</span> userID = <span class="s">'dino99'</span>;   <span class="c">-- 0건! 구매 기록은 여전히 'dino'</span></pre></div>
+  <p>회원 쪽 아이디만 바뀌고 구매 기록은 옛 아이디 그대로라서, 또 짝이 끊어집니다. 다시 원래대로 돌려 둡니다.</p>
+  <div class="codebox"><button class="copy">복사</button><pre><span class="k">UPDATE</span> userTBL <span class="k">SET</span> userID = <span class="s">'dino'</span>, password = <span class="s">'starEarth'</span> <span class="k">WHERE</span> userID = <span class="s">'dino99'</span>;</pre></div>
+
+  <h3>③ 해결책: 외래키(FOREIGN KEY) 제약조건</h3>
+  <p>buyTBL의 userID에 “<b>반드시 userTBL에 있는 아이디만</b>” 들어오도록 규칙을 걸면, DB가 이런 실수를 막아 줍니다.</p>
+  <table>
+    <tr><th>시도</th><th>외래키 없음 (오늘 실습)</th><th>외래키 있음</th></tr>
+    <tr><td>구매 기록이 있는 dino 삭제</td><td>삭제됨 → 고아 데이터</td><td>❌ 거부 (Error 1451)</td></tr>
+    <tr><td>dino → dino99 아이디 변경</td><td>변경됨 → 짝 끊김</td><td>❌ 거부 (Error 1451)</td></tr>
+    <tr><td>없는 회원 <code>ghost</code>의 구매 INSERT</td><td>저장됨</td><td>❌ 거부 (Error 1452)</td></tr>
+  </table>
+  <details><summary>더 알아보기 · 외래키를 직접 걸어 보기 (선택)</summary>
+<div class="codebox"><button class="copy">복사</button><pre><span class="c">-- buyTBL.userID가 userTBL.userID를 참조하도록 외래키 추가</span>
+<span class="c">-- buyTBL의 모든 userID가 userTBL에 있어야 추가됨</span>
+<span class="c">-- → ②의 마지막 UPDATE까지 실행해 아이디를 dino로 되돌린 뒤 실행 (아니면 Error 1452)</span>
+<span class="k">ALTER TABLE</span> buyTBL
+<span class="k">ADD CONSTRAINT</span> fk_buy_user <span class="k">FOREIGN KEY</span> (userID) <span class="k">REFERENCES</span> userTBL(userID);
+
+<span class="c">-- 이제 아래는 모두 오류</span>
+<span class="k">DELETE FROM</span> userTBL <span class="k">WHERE</span> userID = <span class="s">'dino'</span>;               <span class="c">-- Error 1451</span>
+<span class="k">INSERT INTO</span> buyTBL (userID, ProductName, ProductPrice, Quantity)
+<span class="k">VALUES</span> (<span class="s">'ghost'</span>, <span class="s">'수박'</span>, 9000, 1);                          <span class="c">-- Error 1452</span>
+
+<span class="c">-- 외래키 제거</span>
+<span class="k">ALTER TABLE</span> buyTBL <span class="k">DROP FOREIGN KEY</span> fk_buy_user;</pre></div>
+  <p>참고: 외래키를 만들 때 <code>ON DELETE CASCADE</code>를 붙이면, 회원을 지울 때 그 회원의 구매 기록도 <b>함께 자동 삭제</b>됩니다. 편리하지만 주문 기록이 통째로 사라질 수 있어 쇼핑몰에서는 신중하게 사용합니다.</p>
+  </details>
+
+  <h3>원본 파일의 다른 삭제 쿼리 살펴보기</h3>
+  <table>
+    <tr><th>쿼리</th><th>결과</th><th>배울 점</th></tr>
+    <tr><td><code>DELETE FROM userTBL WHERE userID = 'sea';</code></td><td>0 row(s) affected</td><td>'sea'는 tree의 <b>이메일 앞부분</b>이지 아이디가 아님. 조건 값을 잘못 넣어도 오류 없이 0건으로 끝나니 결과 메시지를 꼭 확인</td></tr>
+    <tr><td><code>DELETE FROM userTBL WHERE email LIKE 'Earth%';</code></td><td>안전 모드에서 1175 오류</td><td>email은 기본키가 아님</td></tr>
+    <tr><td><code>... WHERE email LIKE 'Earth%' AND userID = 'sun';</code></td><td>실행됨</td><td>기본키 조건을 함께 쓰면 안전 모드 통과</td></tr>
+  </table>
+</section>
+
+<!-- 17 -->
+<section id="s17">
+  <h2><span class="num">17</span><span>정리하기</span></h2>
+  <div class="codebox"><button class="copy">복사</button><pre><span class="c">-- 데이터만 비우기 (테이블 구조는 남음)</span>
+<span class="c">-- WHERE가 없으므로 안전 모드를 잠시 꺼야 함</span>
+<span class="k">SET</span> SQL_SAFE_UPDATES = 0;
+<span class="k">DELETE FROM</span> buyTBL;
+<span class="k">DELETE FROM</span> userTBL;
+<span class="k">SET</span> SQL_SAFE_UPDATES = 1;
+
+<span class="c">-- 테이블 자체 삭제</span>
+<span class="k">DROP TABLE</span> buyTBL;
+<span class="k">DROP TABLE</span> userTBL;
+
+<span class="c">-- 또는 DB 통째로 삭제</span>
+<span class="k">DROP DATABASE IF EXISTS</span> gmarketDB;</pre></div>
+  <div class="box warn"><b class="t">외래키를 걸었다면 순서가 중요</b>16장의 외래키를 걸어 둔 상태라면 <b>구매(자식) → 회원(부모)</b> 순서로 지워야 합니다. userTBL을 먼저 지우려 하면 “다른 테이블이 참조 중”이라는 오류가 납니다.</div>
+  <div class="box note"><b class="t">다음 시간에도 쓸 거라면</b>정리 단계는 실행하지 않아도 됩니다. 정리를 이미 실행했다면 연습 문제를 풀기 전에 <b>6장 → 7장 → 8장 → 9장의 UPDATE</b>까지 다시 실행하세요. 연습 문제의 정답은 9장 수정을 마친 상태를 기준으로 합니다.</div>
+</section>
+
+<!-- 18 -->
+<section id="s18">
+  <h2><span class="num">18</span><span>생성형 AI와 함께 JOIN 쓰기</span></h2>
+  <p class="lead">JOIN은 AI에게 맡기기 좋은 작업입니다. 다만 AI는 우리 테이블을 모릅니다. <b>테이블 구조를 알려 주는 것</b>이 정확한 답을 받는 핵심입니다.</p>
+  <h3>좋은 프롬프트 예시</h3>
+  <div class="codebox"><button class="copy">복사</button><pre>MySQL 8을 사용하고 있어. 테이블 두 개가 있어.
+
+userTBL(userID VARCHAR(20) PK, password, name, gender ENUM('Female','Male'),
+        phoneNumber, email, address)
+buyTBL(OrderDetailNumber INT PK AUTO_INCREMENT, userID VARCHAR(20),
+       OrderDate DATE, ProductCode, ProductName, ProductPrice DECIMAL(10,2), Quantity INT)
+두 테이블은 userID로 연결돼.
+
+회원별로 총 결제금액(가격 × 수량의 합)을 구해서 많은 순서로 보여 주는
+INNER JOIN 쿼리를 짜 줘. 이름(name)도 함께 보여 주고, 각 줄에 주석을 달아 줘.</pre></div>
+  <div class="grid2">
+    <div class="card"><h4>✅ 프롬프트에 넣을 것</h4>
+      <ul><li>DBMS 종류 (MySQL 8)</li><li>두 테이블의 컬럼과 기본키</li><li><b>어떤 컬럼으로 연결되는지</b></li><li>원하는 결과와 정렬 기준</li></ul></div>
+    <div class="card"><h4>🔍 AI 답변 확인 체크리스트</h4>
+      <ul><li><code>ON</code> 조건이 있는가? (없으면 CROSS JOIN처럼 120행!)</li><li>양쪽에 있는 컬럼에 <code>테이블.</code>이 붙었는가?</li><li>INNER인지 LEFT인지 내 의도와 맞는가?</li><li>결과 행 수가 예상과 맞는가?</li></ul></div>
+  </div>
+  <div class="box ai"><b class="t">행 수로 검증하는 습관</b>JOIN 결과가 맞는지 가장 쉽게 확인하는 방법은 <b>행 수</b>입니다. 우리 데이터에서 INNER JOIN은 구매 건수와 같은 12행이어야 합니다. 120행이 나오면 ON이 빠졌거나 잘못된 것이고, 12행보다 적으면 짝 없는 데이터가 있는 것입니다.</div>
+  <div class="box warn"><b class="t">개인정보 주의</b>실제 회원 데이터(이름, 전화번호, 주소)를 AI 채팅에 붙여 넣지 마세요. 테이블 <b>구조</b>만 알려 줘도 쿼리는 충분히 만들 수 있습니다.</div>
+</section>
+
+<!-- 19 -->
+<section id="s19">
+  <h2><span class="num">19</span><span>연습 문제</span></h2>
+  <p class="lead">9장 수정까지 마친 상태를 기준으로 합니다. 직접 풀어 본 뒤 정답을 열어 보세요.</p>
+  <div class="box note"><b class="t">17장 정리를 실행했다면</b>6장 → 7장 → 8장 → 9장의 UPDATE 순서로 다시 실행해 데이터를 되돌린 뒤 풀어 주세요.</div>
+
+  <details><summary>Q1. 개념 · 아래 표가 제1정규형을 만족하지 않는 이유는?<br><code>| Lee346 | 이효석 | 아이패드, 고양이사료, 화장품 |</code></summary>
+    <p>한 칸에 값이 여러 개(상품 3개)가 들어 있기 때문입니다. 상품마다 한 행으로 나눠야 제1정규형을 만족합니다.</p></details>
+
+  <details><summary>Q2. 개념 · 회원 정보와 구매 기록을 한 테이블에 저장했을 때, Lee346이 이사하면 어떤 이상 현상이 생길까요?</summary>
+    <p><b>수정 이상</b>입니다. Lee346의 구매 기록 3행에 주소가 모두 반복되어 있어서 3행을 전부 고쳐야 하고, 하나라도 빠뜨리면 주소가 서로 달라집니다.</p></details>
+
+  <details><summary>Q3. INNER JOIN · 구매 기록마다 회원 <b>이름(name)</b>과 상품명을 보여 주세요.</summary>
+<div class="codebox"><pre><span class="k">SELECT</span> u.name, b.ProductName
+<span class="k">FROM</span> userTBL u
+<span class="k">INNER JOIN</span> buyTBL b <span class="k">ON</span> u.userID = b.userID;</pre></div>
+  <p>12행이 나옵니다. 홍길동(dino)은 수박, 딸기로 2행입니다.</p></details>
+
+  <details><summary>Q4. INNER JOIN + WHERE · Lee346이 산 상품명과 배송 주소만 보여 주세요.</summary>
+<div class="codebox"><pre><span class="k">SELECT</span> b.ProductName, u.address
+<span class="k">FROM</span> userTBL u
+<span class="k">INNER JOIN</span> buyTBL b <span class="k">ON</span> u.userID = b.userID
+<span class="k">WHERE</span> u.userID = <span class="s">'Lee346'</span>;</pre></div>
+  <p>아이패드, 고양이사료, 화장품 3행, 주소는 모두 경남 창원시 마산동입니다.</p></details>
+
+  <details><summary>Q5. 집계 · 회원별 총 결제금액(가격 × 수량의 합)을 큰 순서로 구하세요.</summary>
+<div class="codebox"><pre><span class="k">SELECT</span> u.userID, <span class="k">SUM</span>(b.ProductPrice * b.Quantity) <span class="k">AS</span> totalPay
+<span class="k">FROM</span> userTBL u
+<span class="k">INNER JOIN</span> buyTBL b <span class="k">ON</span> u.userID = b.userID
+<span class="k">GROUP BY</span> u.userID
+<span class="k">ORDER BY</span> totalPay <span class="k">DESC</span>;</pre></div>
+  <table class="result" style="max-width:420px">
+    <tr><th>userID</th><th>totalPay</th></tr>
+    <tr><td>Mun2</td><td>1025000.58</td></tr>
+    <tr><td>Lee346</td><td>187000.00</td></tr>
+    <tr><td>tree</td><td>168000.00</td></tr>
+    <tr><td>Yu123</td><td>24000.00</td></tr>
+    <tr><td>Jang09 / Young</td><td>23000.00</td></tr>
+    <tr><td>dino</td><td>18000.00</td></tr>
+  </table>
+  <p>tree: 9000×1 + 36000×4 + 15000×1 = 168000. 수량이 가장 많은 사람(13장의 tree)과 결제금액이 가장 큰 사람(Mun2)은 다릅니다.</p></details>
+
+  <details><summary>Q6. LEFT JOIN 맛보기 · 한 번도 구매하지 않은 회원의 아이디와 이름을 찾으세요.</summary>
+<div class="codebox"><pre><span class="k">SELECT</span> u.userID, u.name
+<span class="k">FROM</span> userTBL u
+<span class="k">LEFT JOIN</span> buyTBL b <span class="k">ON</span> u.userID = b.userID
+<span class="k">WHERE</span> b.userID <span class="k">IS NULL</span>;</pre></div>
+  <p>sun(임꺽정), Dong(김동리), GongJiyoung1123(공지영) 3명입니다. LEFT JOIN은 구매가 없는 회원도 남기고 구매 칸을 NULL로 채우므로, NULL인 행만 고르면 됩니다. NULL은 <code>= NULL</code>이 아니라 <code>IS NULL</code>로 비교합니다.</p></details>
+
+  <details><summary>Q7. 행 수 예측 · 우리 데이터에서 INNER JOIN, LEFT JOIN, CROSS JOIN의 결과는 각각 몇 행일까요?</summary>
+    <p>INNER JOIN <b>12행</b> (구매 12건 모두 회원이 있음), LEFT JOIN <b>15행</b> (12 + 구매 없는 회원 3), CROSS JOIN <b>120행</b> (회원 10 × 구매 12).</p></details>
+
+  <details><summary>Q8. 생각해 보기 · 택배 담당자에게 userTBL 대신 user_buy_view를 보여 주는 이유는?</summary>
+    <p>뷰에는 배송에 필요한 아이디, 상품명, 가격, 주소만 있고 <b>비밀번호, 전화번호, 이메일 같은 민감한 정보가 없기</b> 때문입니다. 필요한 정보만 보여 주는 보안 효과가 있습니다.</p></details>
+</section>
+
+<!-- 20 -->
+<section id="s20">
+  <h2><span class="num">20</span><span>체크리스트</span></h2>
+  <h3>오늘 배운 것, 스스로 설명할 수 있나요?</h3>
+  <ul class="check">
+    <li>표 하나에 다 넣으면 생기는 수정·삽입·삭제 이상</li>
+    <li>제1, 제2, 제3정규형을 쇼핑몰 예로 설명하기</li>
+    <li>기본키와 외래키, 1 : N 관계</li>
+    <li>ENUM, DATE, DECIMAL 타입이 쓰이는 곳</li>
+    <li>INNER, LEFT, RIGHT, FULL OUTER, CROSS JOIN의 차이 (도형으로)</li>
+    <li>INNER JOIN … ON 문법과 <code>테이블명.컬럼명</code>을 쓰는 이유</li>
+    <li>테이블 별칭과 컬럼 별칭(AS)</li>
+    <li>COUNT, SUM, GROUP BY, ORDER BY, LIMIT로 상위 3명 찾기</li>
+    <li>VIEW와 CREATE TABLE … AS SELECT의 차이</li>
+    <li>RENAME TABLE, ALTER TABLE … CHANGE</li>
+    <li>고아 데이터가 생기는 이유와 외래키 제약조건의 역할</li>
+  </ul>
+  <h3>한 장 요약</h3>
+  <div class="codebox"><button class="copy">복사</button><pre><span class="c">-- 저장은 나눠서 (정규화) → 볼 때는 합쳐서 (JOIN)</span>
+<span class="k">SELECT</span> u.userID, b.ProductName, b.ProductPrice, u.address
+<span class="k">FROM</span> userTBL <span class="k">AS</span> u
+<span class="k">INNER JOIN</span> buyTBL <span class="k">AS</span> b <span class="k">ON</span> u.userID = b.userID      <span class="c">-- 짝짓기 기준</span>
+<span class="k">WHERE</span> u.userID = <span class="s">'dino'</span>                              <span class="c">-- 조건 (선택)</span>
+<span class="k">GROUP BY</span> … <span class="k">ORDER BY</span> … <span class="k">LIMIT</span> …;                       <span class="c">-- 집계 · 정렬 · 개수 (선택)</span>
+
+<span class="k">CREATE VIEW</span> 뷰이름 <span class="k">AS</span> <span class="k">SELECT</span> …;                       <span class="c">-- 자주 쓰는 조회 저장</span>
+<span class="k">CREATE TABLE</span> 새테이블 <span class="k">AS</span> <span class="k">SELECT</span> …;                    <span class="c">-- 조회 결과를 복사</span>
+<span class="k">RENAME TABLE</span> 옛이름 <span class="k">TO</span> 새이름;</pre></div>
+</section>
+
+<nav class="site-pager" aria-label="이전 다음 문서"><a class="prev" href="step1-crud.html"><small>← 이전</small><b>Step 1 · 수박 리뷰로 배우는 DB & CRUD</b></a><a class="next" href="step2-summary.html"><small>다음 →</small><b>Step 2 보충 · 정규화 · ERD · 외래키 쉽게 정리</b></a></nav>
+<footer>MySQL Step 2 · dino의 쇼핑으로 배우는 정규화 &amp; JOIN</footer>
+</main>
+</div>
+
+<script>
+document.querySelectorAll('.copy').forEach(function(btn){
+  btn.addEventListener('click', function(){
+    var text = btn.parentElement.querySelector('pre').innerText;
+    var done = function(){ btn.textContent='복사됨'; setTimeout(function(){btn.textContent='복사';},1200); };
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(text).then(done, function(){ fallback(text); done(); });
+    } else { fallback(text); done(); }
+  });
+});
+function fallback(t){
+  var ta=document.createElement('textarea'); ta.value=t; document.body.appendChild(ta); ta.select();
+  try{document.execCommand('copy');}catch(e){} document.body.removeChild(ta);
+}
+
+/* 스크롤 위치에 맞춰 왼쪽 목차 강조 */
+(function(){
+  var nav = document.querySelector('nav.toc');
+  var links = Array.prototype.slice.call(nav.querySelectorAll('a[href^="#"]'));
+  var sections = links.map(function(a){ return document.querySelector(a.getAttribute('href')); });
+  var bar = document.getElementById('progressBar');
+  var current = -1;
+  function update(){
+    var offset = window.innerHeight * 0.3;
+    var idx = 0;
+    for (var i = 0; i < sections.length; i++){
+      if (sections[i] && sections[i].getBoundingClientRect().top - offset <= 0) idx = i;
+    }
+    var maxScroll = document.documentElement.scrollHeight - window.innerHeight;
+    if (maxScroll > 0 && window.scrollY >= maxScroll - 4) idx = sections.length - 1;
+    if (bar) bar.style.width = (maxScroll > 0 ? Math.min(100, window.scrollY / maxScroll * 100) : 0) + '%';
+    if (idx === current) return;
+    current = idx;
+    links.forEach(function(a, i){
+      a.classList.toggle('active', i === idx);
+      a.classList.toggle('done', i < idx);
+      if (i === idx) a.setAttribute('aria-current', 'true'); else a.removeAttribute('aria-current');
+    });
+    var a = links[idx];
+    if (nav.scrollHeight > nav.clientHeight){
+      var top = a.offsetTop, bottom = top + a.offsetHeight;
+      if (top < nav.scrollTop + 60) nav.scrollTop = top - 60;
+      else if (bottom > nav.scrollTop + nav.clientHeight - 60) nav.scrollTop = bottom - nav.clientHeight + 60;
+    }
+  }
+  var ticking = false;
+  window.addEventListener('scroll', function(){
+    if (!ticking){ ticking = true; requestAnimationFrame(function(){ ticking = false; update(); }); }
+  }, {passive:true});
+  window.addEventListener('resize', update);
+  window.addEventListener('hashchange', update);
+  update();
+})();
+</script>
+</body>
+</html>

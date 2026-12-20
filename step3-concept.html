@@ -1,0 +1,509 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>MySQL Step 3 · 개념편 · 데이터 꺼내 보기 (sakila)</title>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/pretendard@1.3.9/dist/web/static/pretendard.min.css">
+<style>
+  :root{--bg:#f6f7fb;--paper:#fff;--ink:#1d2130;--muted:#4f5566;--line:#e2e5ee;--main:#7a3fb0;--soft:#f3ebfb;
+        --blue:#2b5fb0;--bsoft:#e8f0fb;--green:#1f7a4d;--gsoft:#e6f3ec;--red:#b3261e;--rsoft:#fdecea;--amber:#8a5a00;--asoft:#fdf4e3}
+  *{box-sizing:border-box;-webkit-print-color-adjust:exact;print-color-adjust:exact}
+  html{scroll-behavior:smooth}
+  body{margin:0;font-family:Pretendard,-apple-system,"Apple SD Gothic Neo","Malgun Gothic",sans-serif;background:var(--bg);color:var(--ink);line-height:1.75;font-size:16px}
+  .layout{display:grid;grid-template-columns:250px 1fr;min-height:100vh}
+  nav.toc{position:sticky;top:0;height:100vh;overflow-y:auto;background:var(--paper);border-right:1px solid var(--line);padding:24px 16px}
+  nav.toc .brand{font-weight:800;font-size:17px}
+  nav.toc .sub{color:var(--muted);font-size:13px;margin-bottom:12px}
+  nav.toc a{display:block;color:var(--ink);text-decoration:none;padding:6px 10px;border-radius:8px;font-size:14px;border-left:3px solid transparent}
+  nav.toc a:hover{background:var(--soft);color:var(--main)}
+  nav.toc a.active{background:var(--main);color:#fff;font-weight:700;border-left-color:#4b2470}
+  nav.toc a.done{color:var(--muted)}
+  nav.toc a.done::after{content:" ✓";color:var(--green);font-size:12px}
+  .progress{height:6px;background:var(--line);border-radius:99px;overflow:hidden;margin:0 10px 12px}
+  .progress span{display:block;height:100%;width:0;background:var(--main)}
+  main{max-width:900px;padding:40px 40px 120px}
+  header.hero{background:linear-gradient(135deg,#4b2470,#7a3fb0 60%,#2b5fb0 140%);background-color:#7a3fb0;color:#fff;border-radius:20px;padding:34px 36px;margin-bottom:26px}
+  header.hero .tag{display:inline-block;background:rgba(255,255,255,.18);border-radius:999px;padding:3px 12px;font-size:13px;font-weight:700}
+  header.hero h1{margin:10px 0 6px;font-size:29px;line-height:1.35}
+  header.hero p{margin:0;opacity:.92}
+  section{background:var(--paper);border:1px solid var(--line);border-radius:18px;padding:30px 34px;margin-bottom:24px;scroll-margin-top:16px}
+  h2{margin:0 0 6px;font-size:24px;display:flex;align-items:center;gap:10px}
+  h2 .num{background:var(--main);color:#fff;border-radius:8px;font-size:14px;padding:2px 10px}
+  h3{font-size:18px;margin:26px 0 8px}
+  .lead{color:var(--muted);margin:0 0 12px}
+  .one{background:var(--soft);border-radius:14px;padding:14px 18px;font-size:17px;margin:10px 0 14px}
+  .one b{color:var(--main)}
+  table{border-collapse:collapse;width:100%;font-size:14.5px;margin:10px 0}
+  th,td{border:1px solid var(--line);padding:7px 11px;text-align:left;vertical-align:top}
+  th{background:#f2f0f7}
+  code{background:#eef0f5;border-radius:5px;padding:0 5px;font-size:.92em}
+  pre{background:#1d2130;color:#e8eaf2;border-radius:12px;padding:14px 18px;overflow-x:auto;font-family:Consolas,"D2Coding",monospace;font-size:14px;line-height:1.65;margin:10px 0}
+  pre .k{color:#8fc3ff;font-weight:700} pre .s{color:#f3c47a} pre .c{color:#9aa3b8} pre .f{color:#9fe0b8}
+  .box{border-radius:12px;padding:12px 16px;margin:14px 0;border-left:5px solid}
+  .box.tip{background:var(--gsoft);border-color:var(--green)}
+  .box.warn{background:var(--rsoft);border-color:var(--red)}
+  .box.note{background:var(--asoft);border-color:var(--amber)}
+  .box b.t{display:block;margin-bottom:2px}
+  .diag{border:1px dashed #cdbfe0;border-radius:14px;background:#fbf9fe;padding:16px;margin:16px 0}
+  .diag .cap{font-size:13.5px;font-weight:800;color:var(--main);margin-bottom:10px}
+  .diag svg{width:100%;height:auto;display:block}
+  .grid2{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+  .grid3{display:grid;grid-template-columns:repeat(3,1fr);gap:12px}
+  .card{border:1px solid var(--line);border-radius:12px;padding:12px 14px;background:#fff}
+  .card h4{margin:0 0 4px;font-size:15.5px}
+  .card p{margin:0;font-size:14px;color:var(--muted)}
+  /* 문장 다이어그램 */
+  .sentence{display:flex;flex-wrap:wrap;gap:8px}
+  .sentence .w{flex:1;min-width:140px;border-radius:12px;padding:10px 12px;border:2px solid}
+  .sentence .w b{display:block;font-family:Consolas,monospace;font-size:15px}
+  .sentence .w span{font-size:14px}
+  .w1{border-color:var(--main);background:var(--soft)} .w1 b{color:var(--main)}
+  .w2{border-color:var(--blue);background:var(--bsoft)} .w2 b{color:var(--blue)}
+  .w3{border-color:var(--green);background:var(--gsoft)} .w3 b{color:var(--green)}
+  .w4{border-color:var(--amber);background:var(--asoft)} .w4 b{color:var(--amber)}
+  /* 흐름 */
+  .pipe{display:flex;gap:6px;flex-wrap:wrap;align-items:stretch}
+  .pipe .p{flex:1;min-width:96px;border:2px solid var(--main);border-radius:10px;background:#fff;padding:8px;text-align:center;font-size:13.5px}
+  .pipe .p b{display:block;font-family:Consolas,monospace;color:var(--main);font-size:14px}
+  .pipe .p.hl{background:var(--soft)}
+  .pipe .a{display:flex;align-items:center;color:var(--muted)}
+  .mini{border-collapse:collapse;font-size:13px;width:auto;margin:0}
+  .mini th,.mini td{padding:3px 8px}
+  .bucket{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
+  .bk{border:2px solid var(--main);border-radius:0 0 14px 14px;border-top:0;padding:8px;background:#fff;text-align:center}
+  .bk .lbl{font-weight:800;color:var(--main)}
+  .bk .chip{display:inline-block;background:var(--soft);border-radius:6px;padding:1px 7px;margin:2px;font-size:13px}
+  .bk .cnt{margin-top:4px;font-weight:800;background:var(--main);color:#fff;border-radius:8px;padding:2px 0}
+  .final td:first-child{font-weight:800;white-space:nowrap}
+  footer{text-align:center;color:var(--muted);font-size:13px}
+  @media (max-width:900px){.layout{grid-template-columns:minmax(0,1fr)}main{min-width:0}table{display:block;overflow-x:auto}nav.toc{position:static;height:auto}main{padding:20px 12px 80px}section{padding:22px 16px}.grid2,.grid3,.bucket{grid-template-columns:1fr}}
+  @media print{nav.toc{display:none}.layout{display:block}main{max-width:none;padding:0}section{break-inside:auto}.diag,.card{break-inside:avoid}}
+</style>
+<style id="sitenav-css">
+.site-home{position:fixed;right:18px;bottom:18px;z-index:50;background:#1d2130;color:#fff;text-decoration:none;border-radius:999px;padding:9px 16px;font-size:14px;font-weight:700;box-shadow:0 4px 14px rgba(0,0,0,.25);font-family:Pretendard,"Malgun Gothic",sans-serif}
+.site-home:hover{background:#000}
+.site-pager{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin:28px 0 8px;font-family:Pretendard,"Malgun Gothic",sans-serif}
+.site-pager a{display:block;border:1px solid #d9dde6;background:#fff;border-radius:14px;padding:12px 16px;text-decoration:none;color:#1d2130}
+.site-pager a:hover{border-color:#1d2130}
+.site-pager small{display:block;color:#4f5566;font-size:12.5px}
+.site-pager b{font-size:15px}
+.site-pager .next{text-align:right;grid-column:2}
+.toc-home{display:block;margin:0 0 10px;font-size:13px;font-weight:700;text-decoration:none;color:#4f5566}
+.toc-home:hover{text-decoration:underline}
+@media print{.site-home,.site-pager,.toc-home{display:none}}
+</style>
+<style id="dl-css">
+.dl-bar{display:flex;flex-wrap:wrap;align-items:center;gap:8px;background:#fff;border:1px dashed #9aa3b8;border-radius:14px;padding:12px 16px;margin:0 0 24px;font-family:Pretendard,"Malgun Gothic",sans-serif;font-size:14px}
+.dl-bar b{margin-right:4px}
+.dl-bar a{display:inline-flex;align-items:center;gap:6px;background:#1d2130;color:#fff;text-decoration:none;border-radius:999px;padding:5px 14px;font-weight:700;font-size:13.5px}
+.dl-bar a:hover{background:#000}
+.dl-bar small{color:#4f5566;flex-basis:100%}
+@media print{.dl-bar{display:none}}
+</style>
+</head>
+<body>
+<a class="site-home" href="index.html" title="전체 목차">🏠 전체 목차</a>
+<div class="layout">
+<nav class="toc">
+  <a class="toc-home" href="index.html">← 전체 목차</a>
+  <div class="brand">🎬 Step 3 · 개념편</div>
+  <div class="sub">데이터 꺼내 보기 (sakila)</div>
+  <div class="progress" aria-hidden="true"><span id="progressBar"></span></div>
+  <a href="#s0">0. sakila는 어떤 DB?</a>
+  <a href="#s1">1. SELECT · 주문서</a>
+  <a href="#s2">2. WHERE · 거름망</a>
+  <a href="#s3">3. ORDER BY · 줄 세우기</a>
+  <a href="#s4">4. 집계 · 숫자 하나로</a>
+  <a href="#s5">5. GROUP BY · 바구니</a>
+  <a href="#s6">6. 실행 순서</a>
+  <a href="#s7">7. 집합 · 세로로 붙이기</a>
+  <a href="#s8">8. JOIN · 가로로 붙이기</a>
+  <a href="#s9">9. 서브쿼리 · 질문 속 질문</a>
+  <a href="#s10">10. 한 장 요약</a>
+</nav>
+<main>
+
+<header class="hero">
+  <span class="tag">MySQL Step 3 · 개념편</span>
+  <h1>DVD 대여점 데이터로 배우는<br>“원하는 데이터 꺼내 보기”</h1>
+  <p>Step 1·2에서는 데이터를 넣고(INSERT) 고치고 지웠어요. 이번에는 이미 쌓여 있는 데이터에서 <b>원하는 것만 골라 보는 법</b>을 배웁니다. 코드는 <b>실습 코드편</b>에서 직접 실행해 보세요.</p>
+</header>
+<div class="dl-bar"><b>📥 이 단계 소스 받기</b><a href="src/mysql_sakila_db_1_select.sql" download>⬇ mysql_sakila_db_1_select.sql</a><a href="src/mysql_sakila_db_2_count_GROUP_BY.sql" download>⬇ mysql_sakila_db_2_count_GROUP_BY.sql</a><a href="src/mysql_sakila_db_3_UNION.sql" download>⬇ mysql_sakila_db_3_UNION.sql</a><a href="src/mysql_sakila_db_4_JOIN.sql" download>⬇ mysql_sakila_db_4_JOIN.sql</a><a href="src/mysql_sakila_db_5_Subquery.sql" download>⬇ mysql_sakila_db_5_Subquery.sql</a><small>Workbench에서 <b>File → Open SQL Script</b>로 열고, 수업 순서대로 한 줄씩 <code>Ctrl + Enter</code>로 실행하세요.</small></div>
+
+
+
+
+
+<!-- 0 -->
+<section id="s0">
+  <h2><span class="num">0</span>sakila는 어떤 DB?</h2>
+  <div class="one">🎬 <b>sakila</b>는 MySQL이 연습용으로 주는 <b>DVD 대여점</b> 데이터예요. 영화 1,000편, 배우 200명, 고객 599명, 가게 2곳의 대여·결제 기록이 들어 있어요.</div>
+  <p>표가 16개나 되지만 겁먹지 마세요. 크게 <b>4개 묶음</b>만 기억하면 됩니다.</p>
+
+  <div class="diag">
+    <div class="cap">📐 sakila 지도 · 표들이 어떻게 이어져 있나</div>
+    <svg viewBox="0 0 860 400" role="img" aria-label="sakila 주요 표 지도. 영화 묶음은 actor, film_actor, film, film_category, category. 재고 묶음은 inventory와 store. 대여 묶음은 rental과 payment. 고객 묶음은 customer, address, city, country">
+      <g font-family="Pretendard,'Malgun Gothic',sans-serif" font-size="13" font-weight="700" text-anchor="middle">
+        <g stroke="#4f5566" stroke-width="2">
+          <line x1="160" y1="42" x2="190" y2="42"/><line x1="330" y1="42" x2="360" y2="42"/><line x1="500" y1="42" x2="530" y2="42"/><line x1="670" y1="42" x2="700" y2="42"/>
+          <line x1="430" y1="64" x2="430" y2="130"/><line x1="500" y1="152" x2="530" y2="152"/>
+          <line x1="430" y1="174" x2="430" y2="240"/><line x1="330" y1="262" x2="360" y2="262"/><line x1="500" y1="262" x2="530" y2="262"/>
+          <line x1="260" y1="284" x2="260" y2="330"/><line x1="190" y1="352" x2="160" y2="352"/><line x1="90" y1="330" x2="90" y2="284"/>
+        </g>
+        <!-- 영화 묶음 -->
+        <rect x="10" y="4" width="840" height="76" rx="12" fill="#e8f0fb" opacity=".55"/>
+        <text x="20" y="98" font-size="12" fill="#2b5fb0" text-anchor="start">🎞 영화 묶음 · 어떤 영화에 누가 나오고, 무슨 장르인지</text>
+        <g fill="#fff" stroke="#2b5fb0" stroke-width="2"><rect x="20" y="20" width="140" height="44" rx="9"/><rect x="190" y="20" width="140" height="44" rx="9" stroke-dasharray="5 3"/><rect x="360" y="20" width="140" height="44" rx="9"/><rect x="530" y="20" width="140" height="44" rx="9" stroke-dasharray="5 3"/><rect x="700" y="20" width="140" height="44" rx="9"/></g>
+        <text x="90" y="40">actor</text><text x="90" y="56" font-size="11" font-weight="500" fill="#4f5566">배우</text>
+        <text x="260" y="40">film_actor</text><text x="260" y="56" font-size="11" font-weight="500" fill="#4f5566">연결표</text>
+        <text x="430" y="40">film</text><text x="430" y="56" font-size="11" font-weight="500" fill="#4f5566">영화</text>
+        <text x="600" y="40">film_category</text><text x="600" y="56" font-size="11" font-weight="500" fill="#4f5566">연결표</text>
+        <text x="770" y="40">category</text><text x="770" y="56" font-size="11" font-weight="500" fill="#4f5566">장르</text>
+        <!-- 재고 묶음 -->
+        <g fill="#fff" stroke="#8a5a00" stroke-width="2"><rect x="360" y="130" width="140" height="44" rx="9"/><rect x="530" y="130" width="140" height="44" rx="9"/></g>
+        <text x="430" y="150">inventory</text><text x="430" y="166" font-size="11" font-weight="500" fill="#4f5566">재고 (DVD 한 장)</text>
+        <text x="600" y="150">store</text><text x="600" y="166" font-size="11" font-weight="500" fill="#4f5566">가게</text>
+        <text x="760" y="156" font-size="12" fill="#8a5a00">📦 재고 묶음</text>
+        <!-- 대여 묶음 -->
+        <g fill="#fff" stroke="#b3261e" stroke-width="2"><rect x="360" y="240" width="140" height="44" rx="9"/><rect x="530" y="240" width="140" height="44" rx="9"/></g>
+        <text x="430" y="260">rental</text><text x="430" y="276" font-size="11" font-weight="500" fill="#4f5566">대여 기록</text>
+        <text x="600" y="260">payment</text><text x="600" y="276" font-size="11" font-weight="500" fill="#4f5566">결제 기록</text>
+        <text x="760" y="266" font-size="12" fill="#b3261e">🧾 대여 묶음</text>
+        <!-- 고객 묶음 -->
+        <g fill="#fff" stroke="#1f7a4d" stroke-width="2"><rect x="190" y="240" width="140" height="44" rx="9"/><rect x="190" y="330" width="140" height="44" rx="9"/><rect x="20" y="330" width="140" height="44" rx="9"/><rect x="20" y="240" width="140" height="44" rx="9"/></g>
+        <text x="260" y="260">customer</text><text x="260" y="276" font-size="11" font-weight="500" fill="#4f5566">고객</text>
+        <text x="260" y="350">address</text><text x="260" y="366" font-size="11" font-weight="500" fill="#4f5566">주소</text>
+        <text x="90" y="350">city</text><text x="90" y="366" font-size="11" font-weight="500" fill="#4f5566">도시</text>
+        <text x="90" y="260">country</text><text x="90" y="276" font-size="11" font-weight="500" fill="#4f5566">나라</text>
+        <text x="175" y="394" font-size="12" fill="#1f7a4d">👤 고객 묶음 · 고객 → 주소 → 도시 → 나라</text>
+      </g>
+    </svg>
+  </div>
+  <div class="box tip"><b class="t">점선 상자 = 연결표</b>배우 한 명은 여러 영화에 나오고, 영화 한 편에도 배우가 여러 명 나와요. 이렇게 서로 “여러 개 ↔ 여러 개”인 관계는 가운데에 <b>연결표</b>(film_actor)를 두고 이어요. 8장에서 다시 나와요.</div>
+</section>
+
+<!-- 1 -->
+<section id="s1">
+  <h2><span class="num">1</span>SELECT · 데이터 주문서</h2>
+  <div class="one">SELECT 문은 <b>식당 주문서</b>와 같아요. “<b>어디서</b>, <b>무엇을</b>, <b>어떤 조건으로</b>, <b>어떤 순서로</b>” 가져올지 적어요.</div>
+  <div class="diag">
+    <div class="cap">📐 SELECT 문장 구조</div>
+    <div class="sentence">
+      <div class="w w1"><b>SELECT title, rating</b><span>무엇을? 제목과 등급을</span></div>
+      <div class="w w2"><b>FROM film</b><span>어디서? 영화 표에서</span></div>
+      <div class="w w3"><b>WHERE length &gt; 100</b><span>어떤 조건? 100분 넘는 것만</span></div>
+      <div class="w w4"><b>ORDER BY title</b><span>어떤 순서? 제목순으로</span></div>
+    </div>
+  </div>
+  <div class="grid3">
+    <div class="card"><h4>* (별표)</h4><p><code>SELECT *</code> = 모든 칸 다 보여 줘</p></div>
+    <div class="card"><h4>AS · 별명</h4><p><code>title AS 제목</code> = 결과 제목을 “제목”으로 바꿔서 보여 줘</p></div>
+    <div class="card"><h4>DISTINCT · 중복 빼기</h4><p><code>SELECT DISTINCT rating</code> = 등급 종류만 한 번씩 (G, PG, PG-13, R, NC-17)</p></div>
+  </div>
+</section>
+
+<!-- 2 -->
+<section id="s2">
+  <h2><span class="num">2</span>WHERE · 거름망</h2>
+  <div class="one">WHERE는 <b>거름망</b>이에요. 표의 모든 줄을 거름망에 붓고, <b>조건에 맞는 줄만</b> 남겨요.</div>
+  <div class="diag">
+    <div class="cap">📐 WHERE rating = 'G'</div>
+    <svg viewBox="0 0 760 150" role="img" aria-label="영화 다섯 편이 거름망을 지나 등급이 G인 두 편만 남는 그림">
+      <g font-family="Pretendard,'Malgun Gothic',sans-serif" font-size="13" font-weight="700" text-anchor="middle">
+        <g><rect x="20" y="20" width="120" height="22" rx="5" fill="#e6f3ec"/><text x="80" y="36">영화A · G</text>
+        <rect x="20" y="46" width="120" height="22" rx="5" fill="#f2f0f7"/><text x="80" y="62">영화B · R</text>
+        <rect x="20" y="72" width="120" height="22" rx="5" fill="#e6f3ec"/><text x="80" y="88">영화C · G</text>
+        <rect x="20" y="98" width="120" height="22" rx="5" fill="#f2f0f7"/><text x="80" y="114">영화D · PG</text>
+        <rect x="20" y="124" width="120" height="22" rx="5" fill="#f2f0f7"/><text x="80" y="140">영화E · R</text></g>
+        <text x="200" y="88" font-size="24" fill="#4f5566">➜</text>
+        <path d="M260,40 L420,40 L370,120 L310,120 Z" fill="#f3ebfb" stroke="#7a3fb0" stroke-width="2.5"/>
+        <text x="340" y="70" fill="#7a3fb0">WHERE</text><text x="340" y="90" fill="#7a3fb0" font-size="12">rating = 'G'</text>
+        <text x="480" y="88" font-size="24" fill="#4f5566">➜</text>
+        <rect x="540" y="56" width="120" height="22" rx="5" fill="#e6f3ec"/><text x="600" y="72">영화A · G</text>
+        <rect x="540" y="82" width="120" height="22" rx="5" fill="#e6f3ec"/><text x="600" y="98">영화C · G</text>
+        <text x="710" y="84" fill="#1f7a4d">2줄만!</text>
+      </g>
+    </svg>
+  </div>
+  <h3>거름망 종류</h3>
+  <table>
+    <tr><th style="width:24%">종류</th><th style="width:38%">쉬운 말</th><th>예</th></tr>
+    <tr><td><b>비교</b> = &gt; &lt; &gt;= &lt;= &lt;&gt;</td><td>같다, 크다, 작다, 다르다</td><td><code>length &gt; 100</code> 100분 넘는</td></tr>
+    <tr><td><b>AND</b></td><td>둘 다 맞아야</td><td><code>length &gt; 100 AND length &lt; 110</code></td></tr>
+    <tr><td><b>OR</b></td><td>하나만 맞아도</td><td><code>rating = 'G' OR rating = 'PG'</code></td></tr>
+    <tr><td><b>NOT</b></td><td>아닌 것</td><td><code>NOT rating = 'G'</code> G가 아닌</td></tr>
+    <tr><td><b>BETWEEN A AND B</b></td><td>A부터 B까지 (양 끝 포함)</td><td><code>length BETWEEN 100 AND 110</code></td></tr>
+    <tr><td><b>IN ( … )</b></td><td>목록 중 하나</td><td><code>rating IN ('G', 'PG', 'R')</code></td></tr>
+    <tr><td><b>LIKE</b></td><td>글자 일부로 찾기</td><td><code>country LIKE 'S%'</code> S로 시작</td></tr>
+    <tr><td><b>IS NULL</b></td><td>빈칸인 것</td><td><code>address2 IS NULL</code></td></tr>
+  </table>
+  <div class="grid2">
+    <div class="card"><h4>🔍 LIKE의 두 기호</h4><p><code>%</code> = 몇 글자든 아무거나<br><code>_</code> = 딱 한 글자<br><code>'S%'</code> S로 시작 · <code>'%Drive'</code> Drive로 끝 · <code>'AL__'</code> AL + 두 글자</p></div>
+    <div class="card"><h4>⬜ NULL = 빈칸</h4><p>NULL은 0도, 빈 글자도 아닌 <b>“아직 모름 · 없음”</b>이에요. 그래서 <code>= NULL</code>로는 못 찾고 꼭 <code>IS NULL</code>로 찾아요.</p></div>
+  </div>
+  <div class="box note"><b class="t">문자와 날짜는 따옴표</b><code>rating = 'G'</code>, <code>rental_date &lt; '2005-05-25'</code>처럼 문자·날짜는 작은따옴표로, 숫자는 그냥 <code>length &gt; 100</code>으로 써요.</div>
+</section>
+
+<!-- 3 -->
+<section id="s3">
+  <h2><span class="num">3</span>ORDER BY · 줄 세우기</h2>
+  <div class="one">ORDER BY는 <b>키 순서로 줄 서기</b>예요. <code>ASC</code>는 작은 것부터(기본값), <code>DESC</code>는 큰 것부터.</div>
+  <div class="grid2">
+    <div class="card"><h4>기준이 두 개라면?</h4><p><code>ORDER BY district ASC, address DESC</code><br>① 구역 이름순으로 줄 세우고 ② 구역이 같으면 주소를 거꾸로</p></div>
+    <div class="card"><h4>LIMIT · 위에서 몇 개만</h4><p><code>ORDER BY length DESC LIMIT 5</code><br>가장 긴 영화 TOP 5. 쇼핑몰의 “인기 상품 10개” 화면이 이렇게 만들어져요.</p></div>
+  </div>
+</section>
+
+<!-- 4 -->
+<section id="s4">
+  <h2><span class="num">4</span>집계 함수 · 여러 줄을 숫자 하나로</h2>
+  <div class="one">집계 함수는 <b>여러 줄을 꾹 눌러서 숫자 하나</b>로 만들어요. “고객이 몇 명?”, “평균 결제 금액은?” 같은 질문에 답해요.</div>
+  <div class="diag">
+    <div class="cap">📐 여러 줄 → 숫자 하나</div>
+    <div style="display:flex;align-items:center;gap:14px;flex-wrap:wrap">
+      <table class="mini"><tr><th>amount</th></tr><tr><td>2.99</td></tr><tr><td>0.99</td></tr><tr><td>5.99</td></tr><tr><td>0.99</td></tr></table>
+      <span style="font-size:22px;color:var(--muted)">➜</span>
+      <div class="grid3" style="flex:1;min-width:260px">
+        <div class="card" style="text-align:center"><h4>COUNT</h4><p>개수 → <b>4</b></p></div>
+        <div class="card" style="text-align:center"><h4>SUM</h4><p>합계 → <b>10.96</b></p></div>
+        <div class="card" style="text-align:center"><h4>AVG</h4><p>평균 → <b>2.74</b></p></div>
+        <div class="card" style="text-align:center"><h4>MIN</h4><p>최솟값 → <b>0.99</b></p></div>
+        <div class="card" style="text-align:center"><h4>MAX</h4><p>최댓값 → <b>5.99</b></p></div>
+      </div>
+    </div>
+  </div>
+  <div class="box tip"><b class="t">COUNT(*)와 COUNT(칸)의 차이</b><code>COUNT(*)</code>는 <b>모든 줄</b>을 세고, <code>COUNT(address2)</code>는 그 칸이 <b>빈칸(NULL)이 아닌 줄만</b> 세요. 그래서 둘의 숫자가 다를 수 있어요.</div>
+</section>
+
+<!-- 5 -->
+<section id="s5">
+  <h2><span class="num">5</span>GROUP BY · 바구니에 나눠 담기</h2>
+  <div class="one">GROUP BY는 <b>같은 값끼리 바구니에 나눠 담고</b>, 바구니마다 세거나 더하는 거예요. “등급별 영화 수”, “가게별 고객 수” 같은 질문에 써요.</div>
+  <div class="diag">
+    <div class="cap">📐 SELECT rating, COUNT(*) FROM film GROUP BY rating · (영화 6편으로 예시)</div>
+    <div style="display:flex;flex-wrap:wrap;gap:6px;justify-content:center;margin-bottom:8px">
+      <span class="chip" style="background:#e6f3ec;border-radius:6px;padding:2px 8px">영화A · G</span>
+      <span class="chip" style="background:#e8f0fb;border-radius:6px;padding:2px 8px">영화B · PG</span>
+      <span class="chip" style="background:#fdecea;border-radius:6px;padding:2px 8px">영화C · R</span>
+      <span class="chip" style="background:#e6f3ec;border-radius:6px;padding:2px 8px">영화D · G</span>
+      <span class="chip" style="background:#fdecea;border-radius:6px;padding:2px 8px">영화E · R</span>
+      <span class="chip" style="background:#e6f3ec;border-radius:6px;padding:2px 8px">영화F · G</span>
+    </div>
+    <div style="text-align:center;color:var(--muted);margin-bottom:4px">▼ 같은 등급끼리 바구니에 담기</div>
+    <div class="bucket">
+      <div class="bk"><div class="lbl">🧺 G</div><span class="chip">영화A</span><span class="chip">영화D</span><span class="chip">영화F</span><div class="cnt">COUNT = 3</div></div>
+      <div class="bk"><div class="lbl">🧺 PG</div><span class="chip">영화B</span><div class="cnt">COUNT = 1</div></div>
+      <div class="bk"><div class="lbl">🧺 R</div><span class="chip">영화C</span><span class="chip">영화E</span><div class="cnt">COUNT = 2</div></div>
+    </div>
+  </div>
+  <h3>WHERE와 HAVING · 거름망이 두 개</h3>
+  <div class="grid2">
+    <div class="card" style="border-color:var(--green)"><h4 style="color:var(--green)">WHERE · 담기 <u>전에</u> 거르기</h4><p>줄 하나하나를 보고 걸러요.<br><code>WHERE active = 0</code> 휴면 고객만 바구니에 담기</p></div>
+    <div class="card" style="border-color:var(--main)"><h4 style="color:var(--main)">HAVING · 담은 <u>후에</u> 바구니 거르기</h4><p>바구니의 숫자를 보고 걸러요.<br><code>HAVING COUNT(*) &gt; 20</code> 20개 넘게 담긴 바구니만</p></div>
+  </div>
+  <div class="box warn"><b class="t">자주 하는 실수</b><code>WHERE COUNT(*) &gt; 20</code>은 오류예요. 아직 바구니에 담기 전이라 셀 수가 없거든요. 개수·합계 같은 집계 조건은 <b>HAVING</b>에!</div>
+</section>
+
+<!-- 6 -->
+<section id="s6">
+  <h2><span class="num">6</span>실행 순서 · 쓰는 순서와 달라요</h2>
+  <div class="one">SQL은 <b>SELECT부터 쓰지만</b>, 실제로는 <b>FROM부터</b> 실행돼요. 이 순서를 알면 “왜 WHERE에 COUNT를 못 쓰지?”가 바로 이해돼요.</div>
+  <div class="diag">
+    <div class="cap">📐 MySQL이 실제로 일하는 순서</div>
+    <div class="pipe">
+      <div class="p"><b>① FROM</b>어느 표?<br>(JOIN 포함)</div><div class="a">➜</div>
+      <div class="p"><b>② WHERE</b>줄 거르기</div><div class="a">➜</div>
+      <div class="p hl"><b>③ GROUP BY</b>바구니에 담기</div><div class="a">➜</div>
+      <div class="p hl"><b>④ HAVING</b>바구니 거르기</div><div class="a">➜</div>
+      <div class="p"><b>⑤ SELECT</b>보여 줄 칸 고르기</div><div class="a">➜</div>
+      <div class="p"><b>⑥ ORDER BY</b>줄 세우기</div><div class="a">➜</div>
+      <div class="p"><b>⑦ LIMIT</b>몇 개만</div>
+    </div>
+  </div>
+  <p>WHERE(②)는 바구니에 담기(③) <b>전</b>이라 COUNT를 못 쓰고, HAVING(④)은 담은 <b>후</b>라 쓸 수 있어요. SELECT(⑤)에서 붙인 별명은 ORDER BY(⑥)에서는 쓸 수 있지만 WHERE(②)에서는 못 써요.</p>
+</section>
+
+<!-- 7 -->
+<section id="s7">
+  <h2><span class="num">7</span>집합 연산 · 결과를 세로로 붙이기</h2>
+  <div class="one">UNION 같은 집합 연산은 두 SELECT의 결과를 <b>위아래로(세로로)</b> 붙여요. JOIN이 <b>옆으로(가로로)</b> 붙이는 것과 비교해 보세요.</div>
+  <div class="diag">
+    <div class="cap">📐 UNION은 세로, JOIN은 가로</div>
+    <svg viewBox="0 0 760 170" role="img" aria-label="UNION은 두 결과를 위아래로 쌓고, JOIN은 두 표를 옆으로 이어 붙인다">
+      <g font-family="Pretendard,'Malgun Gothic',sans-serif" font-size="13" font-weight="700" text-anchor="middle">
+        <text x="170" y="18" fill="#7a3fb0" font-size="15">UNION · 세로로 쌓기</text>
+        <rect x="90" y="30" width="160" height="26" fill="#f3ebfb" stroke="#7a3fb0"/><text x="170" y="48">배우 이름들 (A)</text>
+        <rect x="90" y="56" width="160" height="26" fill="#f3ebfb" stroke="#7a3fb0"/><text x="170" y="74">…</text>
+        <rect x="90" y="88" width="160" height="26" fill="#e6f3ec" stroke="#1f7a4d"/><text x="170" y="106">고객 이름들 (B)</text>
+        <rect x="90" y="114" width="160" height="26" fill="#e6f3ec" stroke="#1f7a4d"/><text x="170" y="132">…</text>
+        <text x="170" y="160" font-size="12" fill="#4f5566" font-weight="500">칸 개수가 같아야 해요</text>
+        <text x="540" y="18" fill="#2b5fb0" font-size="15">JOIN · 옆으로 잇기</text>
+        <rect x="420" y="30" width="120" height="26" fill="#e8f0fb" stroke="#2b5fb0"/><text x="480" y="48">주소</text>
+        <rect x="540" y="30" width="120" height="26" fill="#fdf4e3" stroke="#8a5a00"/><text x="600" y="48">+ 도시</text>
+        <rect x="420" y="56" width="120" height="26" fill="#e8f0fb" stroke="#2b5fb0"/><text x="480" y="74">주소</text>
+        <rect x="540" y="56" width="120" height="26" fill="#fdf4e3" stroke="#8a5a00"/><text x="600" y="74">+ 도시</text>
+        <rect x="420" y="82" width="120" height="26" fill="#e8f0fb" stroke="#2b5fb0"/><text x="480" y="100">주소</text>
+        <rect x="540" y="82" width="120" height="26" fill="#fdf4e3" stroke="#8a5a00"/><text x="600" y="100">+ 도시</text>
+        <text x="540" y="160" font-size="12" fill="#4f5566" font-weight="500">같은 값(city_id)끼리 옆에 붙어요</text>
+      </g>
+    </svg>
+  </div>
+  <div class="diag">
+    <div class="cap">📐 집합 연산 4가지 · A = 2번 가게 고객, B = 휴면 고객</div>
+    <svg viewBox="0 0 760 160" role="img" aria-label="UNION은 두 원 전체, UNION ALL은 겹치는 부분이 두 번 들어감, INTERSECT는 겹치는 부분, EXCEPT는 A에서 겹치는 부분을 뺀 것">
+      <defs><clipPath id="ca"><circle cx="440" cy="62" r="40"/></clipPath></defs>
+      <g font-family="Pretendard,'Malgun Gothic',sans-serif" font-size="13" text-anchor="middle">
+        <circle cx="70" cy="62" r="40" fill="#cdb3e6"/><circle cx="120" cy="62" r="40" fill="#cdb3e6"/>
+        <circle cx="70" cy="62" r="40" fill="none" stroke="#1d2130"/><circle cx="120" cy="62" r="40" fill="none" stroke="#1d2130"/>
+        <text x="95" y="124" font-weight="800">UNION</text><text x="95" y="142">합집합 · 겹치면 1번만</text>
+        <circle cx="255" cy="62" r="40" fill="#cdb3e6"/><circle cx="305" cy="62" r="40" fill="#cdb3e6" opacity=".8"/>
+        <circle cx="255" cy="62" r="40" fill="none" stroke="#1d2130"/><circle cx="305" cy="62" r="40" fill="none" stroke="#1d2130"/>
+        <text x="280" y="66" font-size="11" font-weight="800">×2</text>
+        <text x="280" y="124" font-weight="800">UNION ALL</text><text x="280" y="142">겹치는 것도 2번 그대로</text>
+        <circle cx="490" cy="62" r="40" fill="#7a3fb0" clip-path="url(#ca)"/>
+        <circle cx="440" cy="62" r="40" fill="none" stroke="#1d2130"/><circle cx="490" cy="62" r="40" fill="none" stroke="#1d2130"/>
+        <text x="465" y="124" font-weight="800">INTERSECT</text><text x="465" y="142">교집합 · 둘 다 해당</text>
+        <circle cx="625" cy="62" r="40" fill="#cdb3e6"/><circle cx="675" cy="62" r="40" fill="#fbf9fe"/>
+        <circle cx="625" cy="62" r="40" fill="none" stroke="#1d2130"/><circle cx="675" cy="62" r="40" fill="none" stroke="#1d2130"/>
+        <text x="650" y="124" font-weight="800">EXCEPT</text><text x="650" y="142">차집합 · A에서 B 빼기</text>
+        <g font-weight="800"><text x="52" y="66">A</text><text x="138" y="66">B</text><text x="607" y="66">A</text><text x="693" y="66">B</text></g>
+      </g>
+    </svg>
+  </div>
+  <div class="box note"><b class="t">INTERSECT · EXCEPT는 MySQL 8.0.31부터</b>예전 MySQL에는 없어서 교재 코드처럼 AND나 NOT IN으로 흉내 냈어요. 지금 버전에서는 그대로 쓰면 됩니다. 버전은 <code>SELECT VERSION();</code>으로 확인할 수 있어요.</div>
+</section>
+
+<!-- 8 -->
+<section id="s8">
+  <h2><span class="num">8</span>JOIN · 표를 옆으로 이어 붙이기</h2>
+  <div class="one">Step 2에서 배운 JOIN을 sakila에서 더 길게 이어 봐요. 핵심은 같아요: <b>같은 값을 가진 칸(ON)</b>을 따라 옆으로 붙이기.</div>
+  <h3>① 줄줄이 JOIN · 고객이 사는 나라 찾기</h3>
+  <div class="diag">
+    <div class="cap">📐 고객 → 주소 → 도시 → 나라 (JOIN 3번)</div>
+    <div class="pipe">
+      <div class="p"><b>customer</b>고객<br><small>address_id</small></div><div class="a">➜</div>
+      <div class="p"><b>address</b>주소<br><small>city_id</small></div><div class="a">➜</div>
+      <div class="p"><b>city</b>도시<br><small>country_id</small></div><div class="a">➜</div>
+      <div class="p hl"><b>country</b>나라</div>
+    </div>
+    <p style="margin:10px 0 0;font-size:14px">고객 표에는 나라가 없어요. 대신 <b>주소 번호</b>가 있고, 주소에는 <b>도시 번호</b>, 도시에는 <b>나라 번호</b>가 있어요. 번호를 따라 한 칸씩 JOIN하면 나라까지 도착해요.</p>
+  </div>
+  <pre><span class="k">SELECT</span> first_name, city, country
+<span class="k">FROM</span> customer cu
+<span class="k">JOIN</span> address a  <span class="k">ON</span> cu.address_id = a.address_id   <span class="c">-- ① 고객 + 주소</span>
+<span class="k">JOIN</span> city c     <span class="k">ON</span> a.city_id = c.city_id          <span class="c">-- ② + 도시</span>
+<span class="k">JOIN</span> country co <span class="k">ON</span> c.country_id = co.country_id;  <span class="c">-- ③ + 나라</span></pre>
+
+  <h3>② 연결표를 거치는 JOIN · 영화와 배우</h3>
+  <div class="diag">
+    <div class="cap">📐 film ↔ film_actor ↔ actor</div>
+    <svg viewBox="0 0 760 150" role="img" aria-label="영화 두 편과 배우 두 명이 가운데 연결표의 짝 정보로 이어져 있다">
+      <g font-family="Pretendard,'Malgun Gothic',sans-serif" font-size="13" font-weight="700" text-anchor="middle">
+        <text x="100" y="18" fill="#2b5fb0">film · 영화</text>
+        <rect x="30" y="30" width="140" height="30" rx="7" fill="#e8f0fb" stroke="#2b5fb0"/><text x="100" y="50">1 · 영화 가</text>
+        <rect x="30" y="90" width="140" height="30" rx="7" fill="#e8f0fb" stroke="#2b5fb0"/><text x="100" y="110">2 · 영화 나</text>
+        <text x="380" y="18" fill="#8a5a00">film_actor · 연결표 (짝 목록)</text>
+        <rect x="300" y="26" width="160" height="26" rx="6" fill="#fdf4e3" stroke="#8a5a00"/><text x="380" y="44">영화1 ↔ 배우10</text>
+        <rect x="300" y="60" width="160" height="26" rx="6" fill="#fdf4e3" stroke="#8a5a00"/><text x="380" y="78">영화1 ↔ 배우20</text>
+        <rect x="300" y="94" width="160" height="26" rx="6" fill="#fdf4e3" stroke="#8a5a00"/><text x="380" y="112">영화2 ↔ 배우10</text>
+        <text x="660" y="18" fill="#1f7a4d">actor · 배우</text>
+        <rect x="590" y="30" width="140" height="30" rx="7" fill="#e6f3ec" stroke="#1f7a4d"/><text x="660" y="50">10 · 배우 A</text>
+        <rect x="590" y="90" width="140" height="30" rx="7" fill="#e6f3ec" stroke="#1f7a4d"/><text x="660" y="110">20 · 배우 B</text>
+        <g stroke="#4f5566" stroke-width="1.5"><line x1="170" y1="45" x2="300" y2="39"/><line x1="170" y1="45" x2="300" y2="73"/><line x1="170" y1="105" x2="300" y2="107"/>
+        <line x1="460" y1="39" x2="590" y2="45"/><line x1="460" y1="73" x2="590" y2="105"/><line x1="460" y1="107" x2="590" y2="45"/></g>
+        <text x="380" y="144" font-size="12" font-weight="500" fill="#4f5566">영화 가에는 배우 A·B, 배우 A는 영화 가·나에 출연 → 서로 “여러 개 ↔ 여러 개”</text>
+      </g>
+    </svg>
+  </div>
+  <p>영화와 배우는 서로 여러 개씩 이어지므로, 가운데 <b>짝 목록(연결표)</b>을 두고 <b>JOIN을 두 번</b> 해요: 영화 → 연결표 → 배우.</p>
+
+  <h3>③ JOIN 종류 한눈에</h3>
+  <table>
+    <tr><th style="width:24%">종류</th><th>쉬운 말</th><th style="width:30%">언제?</th></tr>
+    <tr><td><b>INNER JOIN</b> (= JOIN)</td><td>양쪽에 짝이 있는 줄만</td><td>가장 많이 씀</td></tr>
+    <tr><td><b>LEFT JOIN</b></td><td>왼쪽 표는 전부, 짝이 없으면 빈칸(NULL)</td><td>“짝 없는 것 찾기” (고객이 없는 주소)</td></tr>
+    <tr><td><b>RIGHT JOIN</b></td><td>오른쪽 표는 전부</td><td>LEFT JOIN을 거꾸로 쓴 것</td></tr>
+    <tr><td><b>CROSS JOIN</b></td><td>모든 조합 (짝을 안 따짐)</td><td>거의 안 씀 · ON을 빼먹으면 이렇게 됨</td></tr>
+    <tr><td><b>SELF JOIN</b></td><td>같은 표끼리 붙이기</td><td>상영 시간이 같은 영화 짝 찾기</td></tr>
+    <tr><td><b>비동등 조인</b></td><td><code>=</code> 대신 <code>&gt;</code>, <code>BETWEEN</code>으로 붙이기</td><td>점수 → 등급표처럼 범위로 찾을 때 · 이름만 알아 두기</td></tr>
+  </table>
+  <div class="box warn"><b class="t">옛날 방식 · 쉼표 조인</b>교재에는 <code>FROM address, city WHERE address.city_id = city.city_id</code>처럼 쉼표로 표를 나열하는 방식도 나와요. 동작은 하지만 오래된 방식이라, 요즘은 <code>JOIN … ON</code>으로 써요. 쉼표 뒤에 WHERE를 빼먹으면 모든 조합(CROSS JOIN)이 돼서 결과가 수십만 줄로 늘어나는 실수가 자주 생겨요.</div>
+</section>
+
+<!-- 9 -->
+<section id="s9">
+  <h2><span class="num">9</span>서브쿼리 · 질문 안의 질문</h2>
+  <div class="one">서브쿼리는 <b>질문 안에 들어 있는 작은 질문</b>이에요. 괄호 <code>( )</code> 안의 질문에 먼저 답하고, 그 답으로 바깥 질문을 풀어요.</div>
+  <div class="diag">
+    <div class="cap">📐 “평균보다 긴 영화는?” 을 두 단계로</div>
+    <div class="pipe">
+      <div class="p hl"><b>① 안쪽 질문 먼저</b>영화 평균 길이는?<br><code>SELECT AVG(length) FROM film</code><br>→ 약 115분</div>
+      <div class="a">➜</div>
+      <div class="p"><b>② 바깥 질문</b>115분보다 긴 영화는?<br><code>WHERE length &gt; ( ① )</code></div>
+    </div>
+  </div>
+  <pre><span class="k">SELECT</span> title, length
+<span class="k">FROM</span> film
+<span class="k">WHERE</span> length &gt; (<span class="k">SELECT</span> <span class="f">AVG</span>(length) <span class="k">FROM</span> film);   <span class="c">-- 괄호 안이 먼저 실행</span></pre>
+
+  <h3>서브쿼리가 들어가는 3곳</h3>
+  <div class="grid3">
+    <div class="card"><h4>WHERE 안 · 조건으로</h4><p>“평균보다 긴 영화”<br><code>WHERE length &gt; (SELECT …)</code><br><small>정식 이름: 중첩 서브쿼리</small></p></div>
+    <div class="card"><h4>FROM 안 · 임시 표로</h4><p>“텍사스 주소만 모은 표와 JOIN”<br><code>JOIN (SELECT …) t</code><br><small>정식 이름: 인라인 뷰</small></p></div>
+    <div class="card"><h4>SELECT 안 · 값 하나로</h4><p>“고객 옆에 대여 횟수 붙이기”<br><code>SELECT name, (SELECT COUNT(*) …)</code><br><small>정식 이름: 스칼라 서브쿼리</small></p></div>
+  </div>
+
+  <h3>답이 1개일 때 vs 여러 개일 때</h3>
+  <table>
+    <tr><th style="width:22%">안쪽 답</th><th style="width:28%">연결하는 말</th><th>쉬운 뜻</th></tr>
+    <tr><td><b>1개</b></td><td><code>=</code> <code>&gt;</code> <code>&lt;</code> …</td><td>그 값과 비교</td></tr>
+    <tr><td rowspan="5"><b>여러 개</b></td><td><code>IN</code> / <code>NOT IN</code></td><td>목록 안에 있나 / 없나</td></tr>
+    <tr><td><code>EXISTS</code> / <code>NOT EXISTS</code></td><td>하나라도 있나 / 하나도 없나 (예: 재고가 하나도 없는 영화)</td></tr>
+    <tr><td><code>= ANY</code></td><td>목록 중 하나라도 같으면 (IN과 같음)</td></tr>
+    <tr><td><code>&gt; ANY</code></td><td>목록 중 가장 작은 것보다만 커도 OK</td></tr>
+    <tr><td><code>&gt; ALL</code></td><td>목록 전부보다 커야 (= 가장 큰 것보다 커야)</td></tr>
+  </table>
+  <div class="box warn"><b class="t">자주 하는 실수</b>안쪽 답이 여러 개인데 <code>=</code>를 쓰면 “Subquery returns more than 1 row” 오류가 나요. 답이 여러 개일 수 있으면 <code>IN</code>을 쓰세요.</div>
+  <div class="box tip"><b class="t">JOIN으로도, 서브쿼리로도 풀 수 있어요</b>같은 질문을 두 방법으로 풀 수 있는 경우가 많아요. 처음에는 머릿속 순서대로 풀리는 <b>서브쿼리</b>가 편하고, 익숙해지면 <b>JOIN</b>도 써 보세요. AI에게 “이 서브쿼리를 JOIN으로 바꿔 줘”라고 물어보면 좋은 공부가 돼요.</div>
+</section>
+
+<!-- 10 -->
+<section id="s10">
+  <h2><span class="num">10</span>한 장 요약</h2>
+  <table class="final">
+    <tr><th>문법</th><th>쉬운 말</th><th>예</th></tr>
+    <tr><td>SELECT … FROM</td><td>주문서: 어디서 무엇을</td><td><code>SELECT title FROM film</code></td></tr>
+    <tr><td>AS · DISTINCT</td><td>별명 붙이기 · 중복 빼기</td><td><code>title AS 제목</code> · <code>DISTINCT rating</code></td></tr>
+    <tr><td>WHERE</td><td>거름망</td><td><code>WHERE rating = 'G'</code></td></tr>
+    <tr><td>BETWEEN · IN · LIKE · IS NULL</td><td>범위 · 목록 · 글자 일부 · 빈칸</td><td><code>country LIKE 'S%'</code></td></tr>
+    <tr><td>ORDER BY · LIMIT</td><td>줄 세우기 · 몇 개만</td><td><code>ORDER BY length DESC LIMIT 5</code></td></tr>
+    <tr><td>COUNT · SUM · AVG · MIN · MAX</td><td>여러 줄 → 숫자 하나</td><td><code>COUNT(*)</code></td></tr>
+    <tr><td>GROUP BY · HAVING</td><td>바구니에 담기 · 바구니 거르기</td><td><code>GROUP BY rating HAVING COUNT(*) &gt; 200</code></td></tr>
+    <tr><td>UNION · INTERSECT · EXCEPT</td><td>결과를 세로로 · 합치기 · 겹치는 것 · 빼기</td><td><code>… UNION …</code></td></tr>
+    <tr><td>JOIN … ON</td><td>표를 가로로 잇기</td><td><code>JOIN city c ON a.city_id = c.city_id</code></td></tr>
+    <tr><td>서브쿼리</td><td>질문 안의 질문 · 괄호 먼저</td><td><code>WHERE length &gt; (SELECT AVG(length) …)</code></td></tr>
+  </table>
+  <div class="box tip"><b class="t">🤖 AI와 함께 쓸 때</b>AI에게 <b>표 이름과 칸 이름</b>을 알려 주고 질문하세요. 받은 SQL은 ① 표·칸 이름 ② JOIN의 ON ③ WHERE와 HAVING 위치를 확인하고, <b>꼭 직접 실행해서</b> 결과가 말이 되는지 보세요. 실행해 볼 프롬프트 예시는 실습 코드편 맨 끝에 있어요.</div>
+</section>
+
+<nav class="site-pager" aria-label="이전 다음 문서"><a class="prev" href="step2-summary.html"><small>← 이전</small><b>Step 2 보충 · 정규화 · ERD · 외래키 쉽게 정리</b></a><a class="next" href="step3-practice.html"><small>다음 →</small><b>Step 3 실습편 · sakila 실습 코드 48묶음</b></a></nav>
+<footer>MySQL Step 3 · 개념편 · 코드는 <a href="step3-practice.html">Step 3 실습 코드편</a></footer>
+</main>
+</div>
+<script>
+(function(){
+  var nav=document.querySelector('nav.toc');var links=[].slice.call(nav.querySelectorAll('a[href^="#"]'));
+  var secs=links.map(function(a){return document.querySelector(a.getAttribute('href'));});
+  var bar=document.getElementById('progressBar');var cur=-1;
+  function up(){var off=innerHeight*.3,idx=0;for(var i=0;i<secs.length;i++){if(secs[i]&&secs[i].getBoundingClientRect().top-off<=0)idx=i;}
+    var max=document.documentElement.scrollHeight-innerHeight;if(max>0&&scrollY>=max-4)idx=secs.length-1;
+    bar.style.width=(max>0?Math.min(100,scrollY/max*100):0)+'%';if(idx===cur)return;cur=idx;
+    links.forEach(function(a,i){a.classList.toggle('active',i===idx);a.classList.toggle('done',i<idx);});
+    var a=links[idx];if(nav.scrollHeight>nav.clientHeight){var t=a.offsetTop,b=t+a.offsetHeight;if(t<nav.scrollTop+60)nav.scrollTop=t-60;else if(b>nav.scrollTop+nav.clientHeight-60)nav.scrollTop=b-nav.clientHeight+60;}}
+  var tk=false;addEventListener('scroll',function(){if(!tk){tk=true;requestAnimationFrame(function(){tk=false;up();});}},{passive:true});
+  addEventListener('resize',up);up();
+})();
+</script>
+</body>
+</html>

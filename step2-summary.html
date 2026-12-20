@@ -1,0 +1,528 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>쉽게 정리 · 정규화 · ERD · 외래키</title>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/pretendard@1.3.9/dist/web/static/pretendard.min.css">
+<style>
+  :root{--ink:#1d2130;--muted:#4f5566;--line:#e2e5ee;--main:#2b5fb0;--soft:#e8f0fb;
+        --green:#1f7a4d;--gsoft:#e6f3ec;--red:#b3261e;--rsoft:#fdecea;--amber:#8a5a00;--asoft:#fdf4e3}
+  *{box-sizing:border-box;-webkit-print-color-adjust:exact;print-color-adjust:exact}
+  html{scroll-behavior:smooth}
+  body{margin:0;background:#eceef3;font-family:Pretendard,-apple-system,"Apple SD Gothic Neo","Malgun Gothic",sans-serif;color:var(--ink);font-size:15px;line-height:1.7}
+  .wrap{max-width:900px;margin:0 auto;padding:24px 16px 80px}
+  .cover{background-color:#2b5fb0;background-image:linear-gradient(135deg,#173a70,#2b5fb0 60%,#2f9e64 140%);color:#fff;border-radius:20px;padding:34px 36px;margin-bottom:18px}
+  .cover small{font-weight:700;opacity:.9}
+  .cover h1{margin:6px 0 8px;font-size:30px;line-height:1.3}
+  .cover p{margin:0;opacity:.92}
+  .toc{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-bottom:22px}
+  .toc a{display:block;background:#fff;border:1px solid var(--line);border-radius:12px;padding:12px 14px;text-decoration:none;color:var(--ink)}
+  .toc a b{display:block;color:var(--main);font-size:13px}
+  .toc a:hover{border-color:var(--main)}
+  .part{background:#fff;border-radius:18px;padding:30px 34px;margin-bottom:22px;box-shadow:0 2px 12px rgba(0,0,0,.05)}
+  .part-h{display:flex;align-items:center;gap:12px;border-bottom:3px solid var(--main);padding-bottom:8px;margin-bottom:16px}
+  .part-h .no{background:var(--main);color:#fff;border-radius:10px;font-weight:800;padding:4px 12px;font-size:14px}
+  .part-h h2{margin:0;font-size:24px}
+  h3{font-size:18px;margin:26px 0 8px}
+  h3 .step{display:inline-block;background:var(--main);color:#fff;border-radius:7px;font-size:13px;padding:1px 9px;margin-right:6px;vertical-align:2px}
+  table{border-collapse:collapse;width:100%;font-size:14px;margin:8px 0}
+  th,td{border:1px solid var(--line);padding:6px 10px;text-align:left;vertical-align:top}
+  th{background:#f0f2f7}
+  code{background:#eef0f5;border-radius:4px;padding:0 5px;font-size:.92em}
+  .x{color:var(--red);font-weight:700}
+  .ok{color:var(--green);font-weight:700}
+  .def{background:var(--soft);border-radius:14px;padding:14px 18px;font-size:16.5px;line-height:1.7}
+  .def b{color:var(--main)}
+  .def .sub{display:block;font-size:14px;color:var(--muted);margin-top:4px}
+  .chips{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin:10px 0}
+  .chip{border:1px solid var(--line);border-radius:12px;padding:10px 12px;background:#fbfcfe;font-size:14px}
+  .chip b{color:var(--red);display:block}
+  .hero-rule{background:var(--main);color:#fff;border-radius:16px;padding:18px 20px;text-align:center;margin:14px 0}
+  .hero-rule .big{font-size:22px;font-weight:800}
+  .hero-rule .s{font-size:14.5px;opacity:.92;margin-top:4px}
+  .nf{border:2px solid var(--main);border-radius:16px;overflow:hidden;margin:14px 0;break-inside:avoid}
+  .nf .hd{background:var(--main);color:#fff;padding:10px 16px;display:flex;align-items:baseline;gap:12px;flex-wrap:wrap}
+  .nf .hd .k{font-size:13px;font-weight:700;opacity:.9}
+  .nf .hd .rule{font-size:21px;font-weight:800}
+  .nf .bd{padding:14px 16px}
+  .ex2{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+  .exbox{border:1px solid var(--line);border-radius:12px;padding:10px 12px;background:#fbfcfe}
+  .exbox .lab{font-size:12.5px;font-weight:800;color:var(--muted);margin-bottom:4px}
+  .tag{display:inline-block;font-size:12px;font-weight:800;border-radius:6px;padding:0 7px}
+  .tag.bad{background:var(--rsoft);color:var(--red)} .tag.good{background:var(--gsoft);color:var(--green)}
+  .arrow{text-align:center;color:var(--muted);font-size:14px;margin:4px 0}
+  .tbl-name{font-size:12.5px;font-weight:800;color:var(--green)}
+  .sbs{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+  .q{background:var(--asoft);border-radius:10px;padding:8px 12px;font-size:14.5px;margin-top:10px}
+  .q b{color:var(--amber)}
+  .formal{font-size:12.5px;color:var(--muted);margin-top:6px}
+  .why{font-size:13.5px;margin:4px 0 0}
+  .flow{display:flex;flex-direction:column;align-items:center;gap:8px;margin:12px 0}
+  .flow .start{background:var(--ink);color:#fff;border-radius:999px;padding:10px 22px;font-weight:800;font-size:16px}
+  .flow .branches{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;width:100%}
+  .flow .br{border:2px solid var(--line);border-radius:14px;padding:10px 12px;text-align:center;background:#fff}
+  .flow .br .ans{font-weight:800;font-size:14.5px}
+  .flow .br .res{margin-top:6px;border-radius:8px;padding:5px 6px;font-weight:800;font-size:14px}
+  .flow .br.o{border-color:#a8d5bb} .flow .br.o .res{background:var(--gsoft);color:var(--green)}
+  .flow .br.n{border-color:#f3c2bd} .flow .br.n .res{background:var(--rsoft);color:var(--red)}
+  .flow .down{color:var(--muted);font-size:20px;line-height:1}
+  .diag{border:1px solid var(--line);border-radius:14px;padding:12px;background:#fafbfe;margin:12px 0;break-inside:avoid}
+  .diag svg{width:100%;height:auto;display:block}
+  .diag .cap{font-size:13.5px;font-weight:800;color:var(--main);margin-bottom:6px}
+  .legend{display:flex;gap:18px;flex-wrap:wrap;font-size:13.5px;margin:8px 0}
+  .legend span{display:inline-flex;align-items:center;gap:6px}
+  .read{background:var(--gsoft);border-radius:12px;padding:10px 14px;font-size:14.5px}
+  .rules{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
+  .rules .r{border:1px solid #f3c2bd;background:var(--rsoft);border-radius:12px;padding:10px 12px;font-size:14px}
+  .rules .r .h{font-weight:800;color:var(--red);font-size:15px}
+  .rules .r .no{font-size:13px;color:var(--muted);margin-top:4px}
+  .cases{display:grid;grid-template-columns:repeat(3,1fr);gap:9px}
+  .case{border:1px solid var(--line);border-radius:12px;padding:9px 11px;background:#fbfcfe}
+  .case.now{border:2px solid var(--main);background:var(--soft)}
+  .case .rel{display:flex;align-items:center;gap:6px;font-weight:700;font-size:14px}
+  .case .p{background:var(--main);color:#fff;border-radius:7px;padding:1px 9px}
+  .case .c{background:#fff;border:1.5px solid var(--main);border-radius:7px;padding:0 9px;color:var(--main)}
+  .case .ln{flex:1;border-top:2px solid var(--ink);min-width:16px}
+  .case .w{font-size:13px;color:var(--muted);margin-top:3px}
+  .case .fk{font-size:12px;color:var(--green);font-weight:700}
+  .opts{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
+  .opt{border:1.5px solid var(--line);border-radius:12px;padding:10px 12px;background:#fff}
+  .opt .ic{font-size:24px;line-height:1.2}
+  .opt .h{font-weight:800;font-size:15px}
+  .opt .ex{font-size:13.5px;color:var(--muted)}
+  .opt .f{font-size:12.5px;color:var(--muted);margin-top:4px}
+  pre{margin:8px 0;background:#1d2130;color:#e8eaf2;border-radius:12px;padding:12px 16px;font-family:Consolas,"D2Coding",monospace;font-size:13.5px;line-height:1.6;white-space:pre;overflow-x:auto}
+  pre .c{color:#9aa3b8} pre .k{color:#8fc3ff;font-weight:700} pre .hl{background:rgba(255,214,102,.2);display:inline-block;width:100%}
+  .two{display:grid;grid-template-columns:1.2fr 1fr;gap:14px;align-items:start}
+  .note{background:var(--asoft);border-radius:12px;padding:10px 14px;font-size:14px}
+  .final{border:3px solid var(--main);border-radius:18px;padding:20px 24px;background:#fff}
+  .final table td:first-child{font-weight:800;white-space:nowrap}
+  footer{text-align:center;color:var(--muted);font-size:13px;margin-top:20px}
+  @page{size:A4;margin:12mm}
+  @media print{body{background:#fff;font-size:13px}.wrap{max-width:none;padding:0}.part{box-shadow:none;padding:0;margin:0 0 10px}.part+.part{break-before:page}.toc{display:none}.cover{padding:20px 24px}.nf,.diag,.final,.case,.opt{break-inside:avoid}}
+  @media screen and (max-width:760px){.toc,.chips,.ex2,.rules,.cases,.opts,.two,.sbs{grid-template-columns:1fr}.flow .branches{grid-template-columns:1fr 1fr}.part{padding:20px 16px}.cover h1{font-size:24px}}
+</style>
+<style id="sitenav-css">
+.site-home{position:fixed;right:18px;bottom:18px;z-index:50;background:#1d2130;color:#fff;text-decoration:none;border-radius:999px;padding:9px 16px;font-size:14px;font-weight:700;box-shadow:0 4px 14px rgba(0,0,0,.25);font-family:Pretendard,"Malgun Gothic",sans-serif}
+.site-home:hover{background:#000}
+.site-pager{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin:28px 0 8px;font-family:Pretendard,"Malgun Gothic",sans-serif}
+.site-pager a{display:block;border:1px solid #d9dde6;background:#fff;border-radius:14px;padding:12px 16px;text-decoration:none;color:#1d2130}
+.site-pager a:hover{border-color:#1d2130}
+.site-pager small{display:block;color:#4f5566;font-size:12.5px}
+.site-pager b{font-size:15px}
+.site-pager .next{text-align:right;grid-column:2}
+.toc-home{display:block;margin:0 0 10px;font-size:13px;font-weight:700;text-decoration:none;color:#4f5566}
+.toc-home:hover{text-decoration:underline}
+@media print{.site-home,.site-pager,.toc-home{display:none}}
+</style>
+<style id="dl-css">
+.dl-bar{display:flex;flex-wrap:wrap;align-items:center;gap:8px;background:#fff;border:1px dashed #9aa3b8;border-radius:14px;padding:12px 16px;margin:0 0 24px;font-family:Pretendard,"Malgun Gothic",sans-serif;font-size:14px}
+.dl-bar b{margin-right:4px}
+.dl-bar a{display:inline-flex;align-items:center;gap:6px;background:#1d2130;color:#fff;text-decoration:none;border-radius:999px;padding:5px 14px;font-weight:700;font-size:13.5px}
+.dl-bar a:hover{background:#000}
+.dl-bar small{color:#4f5566;flex-basis:100%}
+@media print{.dl-bar{display:none}}
+</style>
+</head>
+<body>
+<a class="site-home" href="index.html" title="전체 목차">🏠 전체 목차</a>
+<div class="wrap">
+
+<div class="cover">
+  <small>MySQL Step 2 보충 자료</small>
+  <h1>정규화 · ERD · 외래키<br>쉽게 한 번에 정리</h1>
+  <p>표를 왜 나누는지(정규화) → 나눈 표를 어떻게 그림으로 그리는지(ERD) → 나눈 표가 끊어지지 않게 어떻게 지키는지(외래키)</p>
+</div>
+
+<div class="dl-bar"><b>📥 이 단계 소스 받기</b><a href="src/step2_board_comment_fk.sql" download>⬇ step2_board_comment_fk.sql</a><small>Workbench에서 <b>File → Open SQL Script</b>로 열고, 수업 순서대로 한 줄씩 <code>Ctrl + Enter</code>로 실행하세요.</small></div>
+<nav class="toc">
+  <a href="#p1"><b>PART 1</b>정규화 = 표 정리정돈</a>
+  <a href="#p2"><b>PART 2</b>ERD = 표들의 관계 지도</a>
+  <a href="#p3"><b>PART 3</b>외래키 = 번호표 검사</a>
+</nav>
+
+<!-- ======================= PART 1 ======================= -->
+<section class="part" id="p1">
+  <div class="part-h"><span class="no">PART 1</span><h2>정규화 = 표 정리정돈</h2></div>
+
+  <div class="def">👕 옷장을 정리할 때 <b>상의 칸, 하의 칸, 양말 칸</b>을 나누듯이,<br>
+    뒤섞인 표 하나를 <b>주제별로 여러 표로 나눠 정리하는 것</b>이 <b>정규화</b>입니다.
+    <span class="sub">목표는 딱 하나: <b>같은 정보를 여러 번 적지 않기</b></span></div>
+
+  <h3>😵 표 하나에 다 적으면 생기는 문제</h3>
+  <table>
+    <tr><th>아이디</th><th>이름</th><th>주소</th><th>산 물건</th></tr>
+    <tr><td>dino</td><td class="x">홍길동</td><td class="x">경기도 안산시</td><td>수박</td></tr>
+    <tr><td>dino</td><td class="x">홍길동</td><td class="x">경기도 안산시</td><td>김치</td></tr>
+  </table>
+  <div class="chips">
+    <div class="chip"><b>고칠 때</b>dino가 이사하면 <u>두 줄 모두</u> 고쳐야 해요. 하나를 빠뜨리면 주소가 2개!</div>
+    <div class="chip"><b>넣을 때</b>가입만 하고 아직 안 산 회원은 “산 물건” 칸을 비워야 해서 어색해요</div>
+    <div class="chip"><b>지울 때</b>주문을 다 지우면 dino라는 회원 정보까지 사라져요</div>
+  </div>
+  <p class="formal" style="margin-top:0">정식 용어: 위 세 가지를 수정 이상 · 삽입 이상 · 삭제 이상이라고 합니다.</p>
+
+  <h3>⭐ 딱 하나만 기억하기</h3>
+  <div class="hero-rule">
+    <div class="big">표마다 주인공이 있고, 칸에는 그 주인공 이야기만 적는다</div>
+    <div class="s">주인공 = 그 표에서 한 줄을 구별해 주는 칸 (기본키 🔑)</div>
+  </div>
+  <p>예를 들어 회원 표의 주인공은 <b>아이디</b>입니다. 아이디만 알면 이름, 주소가 다 정해지죠. 이 규칙을 세 단계로 나눈 것이 1·2·3정규화입니다.</p>
+
+  <!-- 1NF -->
+  <div class="nf">
+    <div class="hd"><span class="k">1단계 · 제1정규화</span><span class="rule">✂ 한 칸에 하나만</span></div>
+    <div class="bd">
+      <div class="ex2">
+        <div class="exbox"><div class="lab">🏫 생활 예</div>
+          연락처 칸에 “010-1111, 010-2222”를 같이 적으면 어떤 번호로 걸어야 할지 헷갈려요. 번호마다 한 줄씩 적어요.</div>
+        <div class="exbox"><div class="lab">🛒 쇼핑몰 예</div>
+          <span class="tag bad">정리 전</span>
+          <table><tr><th>아이디</th><th>산 물건</th></tr><tr><td>dino</td><td class="x">수박, 김치</td></tr></table>
+          <div class="arrow">▼ 한 줄에 하나씩</div>
+          <span class="tag good">정리 후</span>
+          <table><tr><th>아이디</th><th>산 물건</th></tr><tr><td>dino</td><td>수박</td></tr><tr><td>dino</td><td>김치</td></tr></table></div>
+      </div>
+      <div class="q"><b>스스로 확인 ▶</b> 한 칸에 쉼표( , )로 여러 개를 적었나요? → 그렇다면 나눠 적기</div>
+      <div class="formal">정식 표현: 모든 칸이 더 나눌 수 없는 하나의 값(원자값)이어야 한다</div>
+    </div>
+  </div>
+
+  <!-- 2NF -->
+  <div class="nf">
+    <div class="hd"><span class="k">2단계 · 제2정규화</span><span class="rule">👥 주인공이 둘이면, 한쪽만의 이야기는 빼기</span></div>
+    <div class="bd">
+      <div class="ex2">
+        <div class="exbox"><div class="lab">🏫 생활 예 · 조별 과제 표</div>
+          이 표의 주인공은 <b>철수와 영희 두 명</b>이에요.
+          <table><tr><th>학생1 🔑</th><th>학생2 🔑</th><th>과제 점수</th><th>철수 생일</th></tr><tr><td>철수</td><td>영희</td><td>95</td><td class="x">3월 5일</td></tr></table>
+          <p class="why">과제 점수는 <b>둘이 함께</b> 정해요. 그런데 생일은 <b>철수 혼자만의 이야기</b>죠. 그래서 <b>철수의 표</b>로 옮깁니다.</p></div>
+        <div class="exbox"><div class="lab">🛒 쇼핑몰 예 · 구매 표</div>
+          주인공은 <b>아이디 + 상품</b> 두 개
+          <table><tr><th>아이디 🔑</th><th>상품 🔑</th><th>수량</th><th>이름</th></tr><tr><td>dino</td><td>수박</td><td>1</td><td class="x">홍길동</td></tr><tr><td>dino</td><td>김치</td><td>1</td><td class="x">홍길동</td></tr></table>
+          <p class="why">수량은 <b>누가 + 무엇을</b> 샀는지 둘 다 알아야 정해져요. 이름은 <b>아이디 혼자만의 이야기</b>예요.</p>
+          <div class="arrow">▼ 이름을 회원 표로 옮기기</div>
+          <div class="sbs"><div><div class="tbl-name">회원 표</div><table><tr><th>아이디 🔑</th><th>이름</th></tr><tr><td>dino</td><td>홍길동</td></tr></table></div>
+          <div><div class="tbl-name">구매 표</div><table><tr><th>아이디</th><th>상품</th><th>수량</th></tr><tr><td>dino</td><td>수박</td><td>1</td></tr><tr><td>dino</td><td>김치</td><td>1</td></tr></table></div></div></div>
+      </div>
+      <div class="q"><b>스스로 확인 ▶</b> 주인공이 둘인데, <u>한쪽만 알아도</u> 정해지는 칸이 있나요? → 그 칸은 그쪽 표로</div>
+      <div class="formal">정식 표현: 기본키의 일부에만 딸린 컬럼을 분리한다 (부분 종속 제거) · 주인공이 한 칸뿐인 표는 2정규화를 자동으로 만족해요</div>
+    </div>
+  </div>
+
+  <!-- 3NF -->
+  <div class="nf">
+    <div class="hd"><span class="k">3단계 · 제3정규화</span><span class="rule">🙅 주인공이 아닌 남의 이야기는 빼기</span></div>
+    <div class="bd">
+      <div class="ex2">
+        <div class="exbox"><div class="lab">🏫 생활 예 · 학생 표</div>
+          이 표의 주인공은 <b>학생</b>이에요.
+          <table><tr><th>학생 🔑</th><th>담임</th><th>담임 전화번호</th></tr><tr><td>철수</td><td>김선생</td><td class="x">010-1234</td></tr><tr><td>영희</td><td>김선생</td><td class="x">010-1234</td></tr></table>
+          <p class="why">담임 전화번호는 학생이 정하는 게 아니라 <b>선생님</b>이 정해요. 남의 이야기니까 <b>선생님 표</b>로 뺍니다.</p></div>
+        <div class="exbox"><div class="lab">🛒 쇼핑몰 예 · 주문 표</div>
+          주인공은 <b>주문번호</b>
+          <table><tr><th>주문번호 🔑</th><th>상품코드</th><th>상품명</th></tr><tr><td>1</td><td>WM001</td><td class="x">수박</td></tr><tr><td>2</td><td>WM001</td><td class="x">수박</td></tr></table>
+          <p class="why">상품명은 주문번호가 아니라 <b>상품코드</b>가 정해요.</p>
+          <div class="arrow">▼ 상품명을 상품 표로 빼기</div>
+          <div class="sbs"><div><div class="tbl-name">주문 표</div><table><tr><th>주문번호 🔑</th><th>상품코드</th></tr><tr><td>1</td><td>WM001</td></tr><tr><td>2</td><td>WM001</td></tr></table></div>
+          <div><div class="tbl-name">상품 표</div><table><tr><th>상품코드 🔑</th><th>상품명</th></tr><tr><td>WM001</td><td>수박</td></tr></table></div></div></div>
+      </div>
+      <div class="q"><b>스스로 확인 ▶</b> 주인공 말고 <u>다른 칸을 보고</u> 정해지는 칸이 있나요? → 그 칸은 따로 표로</div>
+      <div class="formal">정식 표현: 기본키가 아닌 컬럼에 딸린 컬럼을 분리한다 (이행 종속 제거 · 주문번호 → 상품코드 → 상품명)</div>
+    </div>
+  </div>
+
+  <h3>🧭 헷갈리면 이 질문 하나로: “이 칸의 값은 누가 정해 주나?”</h3>
+  <div class="flow">
+    <div class="start">이 칸의 값은 누가 정해 주나?</div>
+    <div class="down">▼</div>
+    <div class="branches">
+      <div class="br n"><div class="ans">한 칸에 값이<br>여러 개</div><div class="res">✂ 1정규화</div></div>
+      <div class="br o"><div class="ans">주인공 전체가<br>정해 줌</div><div class="res">✅ 그대로 OK</div></div>
+      <div class="br n"><div class="ans">주인공 중<br>한쪽만 정해 줌</div><div class="res">👥 2정규화로 분리</div></div>
+      <div class="br n"><div class="ans">주인공이 아닌<br>다른 칸이 정해 줌</div><div class="res">🙅 3정규화로 분리</div></div>
+    </div>
+  </div>
+
+  <div class="diag">
+    <div class="cap">📐 다이어그램 · 표가 나뉘는 과정</div>
+    <svg viewBox="0 0 760 150" role="img" aria-label="주문기록 표 하나가 1정규화에서 줄이 나뉘고, 2정규화에서 회원과 구매로, 3정규화에서 회원, 구매, 상품 세 표로 나뉘는 흐름">
+      <defs><marker id="m1" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0L10,5L0,10z" fill="#4f5566"/></marker></defs>
+      <g font-family="Pretendard,'Malgun Gothic',sans-serif" font-size="13">
+        <text x="70" y="16" text-anchor="middle" font-weight="800" fill="#b3261e">정리 전</text>
+        <rect x="10" y="55" width="120" height="42" rx="8" fill="#fdecea" stroke="#b3261e" stroke-width="1.5"/>
+        <text x="70" y="74" text-anchor="middle" font-weight="700">주문기록 표</text>
+        <text x="70" y="90" text-anchor="middle" font-size="11" fill="#b3261e">수박, 김치 (한 칸)</text>
+        <line x1="134" y1="76" x2="178" y2="76" stroke="#4f5566" stroke-width="1.6" marker-end="url(#m1)"/>
+        <text x="245" y="16" text-anchor="middle" font-weight="800" fill="#2b5fb0">1정규화</text>
+        <rect x="185" y="55" width="120" height="42" rx="8" fill="#e8f0fb" stroke="#2b5fb0" stroke-width="1.5"/>
+        <text x="245" y="74" text-anchor="middle" font-weight="700">주문기록 표</text>
+        <text x="245" y="90" text-anchor="middle" font-size="11" fill="#4f5566">한 칸 하나 · 이름 반복</text>
+        <line x1="309" y1="76" x2="353" y2="76" stroke="#4f5566" stroke-width="1.6" marker-end="url(#m1)"/>
+        <text x="420" y="16" text-anchor="middle" font-weight="800" fill="#2b5fb0">2정규화</text>
+        <rect x="360" y="30" width="120" height="36" rx="8" fill="#e6f3ec" stroke="#1f7a4d" stroke-width="1.5"/>
+        <text x="420" y="53" text-anchor="middle" font-weight="700">회원 표</text>
+        <rect x="360" y="86" width="120" height="36" rx="8" fill="#e8f0fb" stroke="#2b5fb0" stroke-width="1.5"/>
+        <text x="420" y="109" text-anchor="middle" font-weight="700">구매 표</text>
+        <line x1="420" y1="68" x2="420" y2="84" stroke="#1d2130" stroke-width="1.5"/>
+        <text x="428" y="80" font-size="11" fill="#1f7a4d" font-weight="700">아이디로 연결</text>
+        <line x1="484" y1="76" x2="528" y2="76" stroke="#4f5566" stroke-width="1.6" marker-end="url(#m1)"/>
+        <text x="640" y="16" text-anchor="middle" font-weight="800" fill="#2b5fb0">3정규화</text>
+        <rect x="535" y="30" width="105" height="36" rx="8" fill="#e6f3ec" stroke="#1f7a4d" stroke-width="1.5"/>
+        <text x="587" y="53" text-anchor="middle" font-weight="700">회원 표</text>
+        <rect x="535" y="86" width="105" height="36" rx="8" fill="#e6f3ec" stroke="#1f7a4d" stroke-width="1.5"/>
+        <text x="587" y="109" text-anchor="middle" font-weight="700">구매 표</text>
+        <rect x="655" y="86" width="98" height="36" rx="8" fill="#e6f3ec" stroke="#1f7a4d" stroke-width="1.5"/>
+        <text x="704" y="109" text-anchor="middle" font-weight="700">상품 표</text>
+        <line x1="587" y1="68" x2="587" y2="84" stroke="#1d2130" stroke-width="1.5"/>
+        <line x1="642" y1="104" x2="653" y2="104" stroke="#1d2130" stroke-width="1.5"/>
+        <text x="380" y="144" text-anchor="middle" font-size="12" fill="#4f5566">나눌수록 중복은 줄고 표는 늘어나요 → 다시 볼 때는 JOIN으로 합쳐요</text>
+      </g>
+    </svg>
+  </div>
+
+  <h3>📘 정식 용어로 한 번 더 정리 (시험·면접용)</h3>
+  <table>
+    <tr><th>단계</th><th>쉬운 말</th><th>정식 표현</th><th>스스로 확인</th></tr>
+    <tr><td><b>1정규화</b></td><td>✂ 한 칸에 하나만</td><td>모든 칸이 원자값</td><td>한 칸에 여러 개?</td></tr>
+    <tr><td><b>2정규화</b></td><td>👥 한쪽만의 이야기는 빼기</td><td>부분 종속 제거<br><span class="formal">기본키 전체에 의존</span></td><td>주인공 일부만으로 정해지나?</td></tr>
+    <tr><td><b>3정규화</b></td><td>🙅 남의 이야기는 빼기</td><td>이행 종속 제거<br><span class="formal">기본키에만 의존</span></td><td>다른 칸을 보고 정해지나?</td></tr>
+  </table>
+  <div class="note">💡 정규화의 대가: 표가 나뉘면 한 화면에 보여 줄 때 <b>다시 합쳐야(JOIN)</b> 해요. 그래서 조회 속도를 위해 일부러 다시 합쳐 두기도 하는데, 이것을 <b>반정규화</b>라고 해요.</div>
+</section>
+
+<!-- ======================= PART 2 ======================= -->
+<section class="part" id="p2">
+  <div class="part-h"><span class="no">PART 2</span><h2>ERD = 표들의 관계 지도</h2></div>
+
+  <div class="def">🗺 정규화로 표를 여러 개로 나눴다면, <b>어떤 표가 어떤 표와 이어져 있는지</b> 한눈에 볼 지도가 필요해요.
+    그 지도가 <b>ERD</b>(Entity Relationship Diagram, 개체-관계 다이어그램)입니다.
+    <span class="sub">개발자들은 테이블을 만들기 전에 ERD부터 그려서 설계를 확인해요.</span></div>
+
+  <h3>ERD 읽는 법 · 기호 4개만 알면 끝</h3>
+  <div class="diag" style="padding:10px 14px">
+    <svg viewBox="0 0 760 70" role="img" aria-label="ERD 기호 설명: 열쇠는 기본키, 고리는 외래키, 세로 막대는 하나, 까마귀발 모양은 여러 개">
+      <g font-family="Pretendard,'Malgun Gothic',sans-serif" font-size="14">
+        <text x="10" y="40" font-size="20">🔑</text><text x="38" y="40">기본키 (주인공)</text>
+        <text x="175" y="40" font-size="20">🔗</text><text x="203" y="40">외래키 (다른 표를 가리킴)</text>
+        <line x1="395" y1="35" x2="455" y2="35" stroke="#1d2130" stroke-width="2"/>
+        <line x1="445" y1="25" x2="445" y2="45" stroke="#1d2130" stroke-width="2"/>
+        <text x="465" y="40">하나</text>
+        <line x1="545" y1="35" x2="605" y2="35" stroke="#1d2130" stroke-width="2"/>
+        <line x1="590" y1="35" x2="605" y2="24" stroke="#1d2130" stroke-width="2"/>
+        <line x1="590" y1="35" x2="605" y2="46" stroke="#1d2130" stroke-width="2"/>
+        <text x="615" y="40">여러 개 (까마귀발)</text>
+      </g>
+    </svg>
+  </div>
+
+  <h3>ERD ① 쇼핑몰 (Step 2 실습 테이블)</h3>
+  <div class="diag">
+    <svg viewBox="0 0 760 270" role="img" aria-label="쇼핑몰 ERD. userTBL 회원 하나가 buyTBL 구매 여러 건과 userID로 연결되고, 3정규화를 하면 생기는 productTBL 상품 하나가 buyTBL 구매 여러 건과 ProductCode로 연결됨">
+      <g font-family="Pretendard,'Malgun Gothic',sans-serif" font-size="13">
+        <!-- userTBL -->
+        <rect x="15" y="20" width="215" height="186" rx="10" fill="#fff" stroke="#2b5fb0" stroke-width="2"/>
+        <path d="M15,30 a10,10 0 0 1 10,-10 h195 a10,10 0 0 1 10,10 v18 h-215z" fill="#2b5fb0"/>
+        <text x="27" y="42" fill="#fff" font-weight="800">userTBL · 회원</text>
+        <rect x="16" y="49" width="213" height="22" fill="#fdf4e3"/>
+        <text x="27" y="65" font-weight="700">🔑 userID</text><text x="218" y="65" text-anchor="end" fill="#4f5566" font-size="11.5">VARCHAR(20)</text>
+        <text x="27" y="87">password</text>
+        <text x="27" y="109">name</text>
+        <text x="27" y="131">gender</text>
+        <text x="27" y="153">phoneNumber</text>
+        <text x="27" y="175">email</text>
+        <text x="27" y="197">address</text>
+        <!-- buyTBL -->
+        <rect x="290" y="20" width="235" height="186" rx="10" fill="#fff" stroke="#2b5fb0" stroke-width="2"/>
+        <path d="M290,30 a10,10 0 0 1 10,-10 h215 a10,10 0 0 1 10,10 v18 h-235z" fill="#2b5fb0"/>
+        <text x="302" y="42" fill="#fff" font-weight="800">buyTBL · 구매</text>
+        <rect x="291" y="49" width="233" height="22" fill="#fdf4e3"/>
+        <text x="302" y="65" font-weight="700">🔑 OrderDetailNumber</text><text x="513" y="65" text-anchor="end" fill="#4f5566" font-size="11.5">INT</text>
+        <rect x="291" y="71" width="233" height="22" fill="#e6f3ec"/>
+        <text x="302" y="87" font-weight="700" fill="#1f7a4d">🔗 userID</text><text x="513" y="87" text-anchor="end" fill="#4f5566" font-size="11.5">VARCHAR(20)</text>
+        <text x="302" y="109">OrderDate</text>
+        <rect x="291" y="115" width="233" height="22" fill="#e6f3ec" opacity=".6"/>
+        <text x="302" y="131" fill="#1f7a4d">🔗 ProductCode</text>
+        <text x="302" y="153">ProductName</text>
+        <text x="302" y="175">ProductPrice</text>
+        <text x="302" y="197">Quantity</text>
+        <!-- productTBL (3NF, dashed) -->
+        <rect x="585" y="20" width="160" height="96" rx="10" fill="#fff" stroke="#2b5fb0" stroke-width="2" stroke-dasharray="6 4"/>
+        <path d="M585,30 a10,10 0 0 1 10,-10 h140 a10,10 0 0 1 10,10 v18 h-160z" fill="#7d9bd0"/>
+        <text x="597" y="42" fill="#fff" font-weight="800">productTBL · 상품</text>
+        <rect x="586" y="49" width="158" height="22" fill="#fdf4e3"/>
+        <text x="597" y="65" font-weight="700">🔑 ProductCode</text>
+        <text x="597" y="87">ProductName</text>
+        <text x="597" y="109">ProductPrice</text>
+        <text x="665" y="134" text-anchor="middle" font-size="11.5" fill="#4f5566">3정규화를 하면 생기는 표</text>
+        <!-- rel user(1) - buy(N) -->
+        <path d="M230,60 H258 V82 H290" fill="none" stroke="#1d2130" stroke-width="2"/>
+        <line x1="240" y1="52" x2="240" y2="68" stroke="#1d2130" stroke-width="2"/>
+        <line x1="276" y1="82" x2="290" y2="73" stroke="#1d2130" stroke-width="2"/>
+        <line x1="276" y1="82" x2="290" y2="91" stroke="#1d2130" stroke-width="2"/>
+        <text x="236" y="46" font-size="12" font-weight="800" fill="#2b5fb0">1</text>
+        <text x="272" y="104" font-size="12" font-weight="800" fill="#2b5fb0">N</text>
+        <!-- rel product(1) - buy(N) -->
+        <path d="M585,60 H555 V126 H525" fill="none" stroke="#1d2130" stroke-width="2" stroke-dasharray="6 4"/>
+        <line x1="575" y1="52" x2="575" y2="68" stroke="#1d2130" stroke-width="2"/>
+        <line x1="539" y1="126" x2="525" y2="117" stroke="#1d2130" stroke-width="2"/>
+        <line x1="539" y1="126" x2="525" y2="135" stroke="#1d2130" stroke-width="2"/>
+        <text x="571" y="46" font-size="12" font-weight="800" fill="#2b5fb0">1</text>
+        <text x="535" y="152" font-size="12" font-weight="800" fill="#2b5fb0">N</text>
+        <text x="380" y="240" text-anchor="middle" font-size="13.5" fill="#1d2130">회원 1명 : 구매 여러 건 (1 : N) &#160;&#160;·&#160;&#160; 상품 1개 : 구매 여러 건 (1 : N)</text>
+        <text x="380" y="262" text-anchor="middle" font-size="12" fill="#4f5566">점선 = 오늘 실습에는 없지만 3정규화를 하면 생기는 표와 관계</text>
+      </g>
+    </svg>
+  </div>
+  <div class="read">📖 <b>소리 내어 읽기:</b> “회원 <b>한 명</b>은 구매를 <b>여러 번</b> 할 수 있다. 구매 한 건은 <b>반드시 한 회원</b>의 것이다.” 선의 막대(하나)와 까마귀발(여러 개)을 따라 읽으면 됩니다.</div>
+
+  <h3>ERD ② 게시판 (Step 1 수박 리뷰 + 댓글)</h3>
+  <div class="diag">
+    <svg viewBox="0 0 760 190" role="img" aria-label="게시판 ERD. board 게시글 하나에 comment 댓글 여러 개가 BOARD_ID로 연결됨">
+      <g font-family="Pretendard,'Malgun Gothic',sans-serif" font-size="13">
+        <rect x="60" y="20" width="235" height="142" rx="10" fill="#fff" stroke="#2b5fb0" stroke-width="2"/>
+        <path d="M60,30 a10,10 0 0 1 10,-10 h215 a10,10 0 0 1 10,10 v18 h-235z" fill="#2b5fb0"/>
+        <text x="72" y="42" fill="#fff" font-weight="800">board · 게시글 (부모)</text>
+        <rect x="61" y="49" width="233" height="22" fill="#fdf4e3"/>
+        <text x="72" y="65" font-weight="700">🔑 BOARD_ID</text><text x="283" y="65" text-anchor="end" fill="#4f5566" font-size="11.5">INT</text>
+        <text x="72" y="87">BOARD_TITLE</text>
+        <text x="72" y="109">BOARD_CONTENT</text>
+        <text x="72" y="131">REGISTER_ID</text>
+        <text x="72" y="153">REGISTER_DATE …</text>
+        <rect x="465" y="20" width="235" height="120" rx="10" fill="#fff" stroke="#1f7a4d" stroke-width="2"/>
+        <path d="M465,30 a10,10 0 0 1 10,-10 h215 a10,10 0 0 1 10,10 v18 h-235z" fill="#1f7a4d"/>
+        <text x="477" y="42" fill="#fff" font-weight="800">comment · 댓글 (자식)</text>
+        <rect x="466" y="49" width="233" height="22" fill="#fdf4e3"/>
+        <text x="477" y="65" font-weight="700">🔑 COMMENT_ID</text><text x="688" y="65" text-anchor="end" fill="#4f5566" font-size="11.5">INT</text>
+        <rect x="466" y="71" width="233" height="22" fill="#e6f3ec"/>
+        <text x="477" y="87" font-weight="700" fill="#1f7a4d">🔗 BOARD_ID</text><text x="688" y="87" text-anchor="end" fill="#4f5566" font-size="11.5">INT</text>
+        <text x="477" y="109">COMMENT_CONTENT</text>
+        <text x="477" y="131">REGISTER_ID</text>
+        <path d="M295,60 H380 V82 H465" fill="none" stroke="#1d2130" stroke-width="2"/>
+        <line x1="307" y1="52" x2="307" y2="68" stroke="#1d2130" stroke-width="2"/>
+        <line x1="449" y1="82" x2="465" y2="72" stroke="#1d2130" stroke-width="2"/>
+        <line x1="449" y1="82" x2="465" y2="92" stroke="#1d2130" stroke-width="2"/>
+        <text x="303" y="46" font-size="12" font-weight="800" fill="#2b5fb0">1</text>
+        <text x="445" y="106" font-size="12" font-weight="800" fill="#2b5fb0">N</text>
+        <text x="380" y="182" text-anchor="middle" font-size="13.5">게시글 1개 : 댓글 여러 개 (1 : N)</text>
+      </g>
+    </svg>
+  </div>
+  <div class="read">📖 <b>소리 내어 읽기:</b> “게시글 <b>하나</b>에는 댓글이 <b>여러 개</b> 달릴 수 있다. 댓글 하나는 <b>반드시 한 게시글</b>에 달린다.” 댓글 표의 🔗 BOARD_ID가 바로 다음 PART의 <b>외래키</b>입니다.</div>
+
+  <div class="note">💡 <b>ERD 그리는 순서</b> ① 표(네모)를 그린다 → ② 칸을 적고 주인공에 🔑 → ③ 이어지는 칸에 🔗 → ④ 선을 긋고 “하나”, “여러 개” 표시. <b>까마귀발은 항상 🔗 외래키가 있는 쪽</b>에 붙어요.</div>
+</section>
+
+<!-- ======================= PART 3 ======================= -->
+<section class="part" id="p3">
+  <div class="part-h"><span class="no">PART 3</span><h2>외래키 = 번호표 검사</h2></div>
+
+  <div class="def">💬 댓글에는 <b>“몇 번 글에 단 댓글인지”</b> 글 번호가 붙어 있어요.<br>
+    <b>외래키</b>는 그 번호가 <b>진짜 있는 글 번호인지</b> DB가 늘 검사하게 하는 규칙입니다.
+    <span class="sub">비유: 택배 송장의 주소가 실제로 있는 주소인지 확인하는 것</span></div>
+
+  <div class="chips" style="grid-template-columns:1fr 1fr">
+    <div class="chip" style="border-color:#c5d5f0"><span style="color:var(--main);font-weight:800">👨‍👧 부모 = 먼저 있어야 하는 쪽</span><br>게시글 (board) · ERD에서 “하나” 쪽</div>
+    <div class="chip" style="border-color:#bfe0cd"><span style="color:var(--green);font-weight:800">👶 자식 = 부모에 붙는 쪽</span><br>댓글 (comment) · ERD에서 까마귀발 쪽 · 글 번호 칸이 외래키</div>
+  </div>
+
+  <h3>📐 그림으로 보기</h3>
+  <div class="diag">
+    <svg viewBox="0 0 760 214" role="img" aria-label="게시글 1번과 2번에 댓글들이 글 번호로 연결되어 있고, 없는 9번 글에 댓글을 달려고 하면 거부됨. 1번 글을 지우면 기본 설정은 거부, 같이 지우기 설정이면 댓글도 삭제">
+      <defs><marker id="m2" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0L10,5L0,10z" fill="#2b5fb0"/></marker></defs>
+      <g font-family="Pretendard,'Malgun Gothic',sans-serif" font-size="13">
+        <text x="20" y="18" font-weight="800" fill="#2b5fb0" font-size="14">👨‍👧 게시글 (부모)</text>
+        <rect x="20" y="30" width="250" height="34" rx="7" fill="#e8f0fb" stroke="#2b5fb0" stroke-width="1.5"/>
+        <text x="32" y="52" font-weight="700">1번 글 · 수박 후기</text>
+        <rect x="20" y="74" width="250" height="34" rx="7" fill="#e8f0fb" stroke="#2b5fb0" stroke-width="1.5"/>
+        <text x="32" y="96" font-weight="700">2번 글 · 배송 문의</text>
+        <rect x="20" y="118" width="250" height="34" rx="7" fill="#fff" stroke="#c5ccda" stroke-dasharray="4 3"/>
+        <text x="32" y="140" fill="#6b7282">9번 글은 없음</text>
+        <text x="400" y="18" font-weight="800" fill="#1f7a4d" font-size="14">👶 댓글 (자식) · 글 번호를 들고 있음</text>
+        <rect x="400" y="30" width="340" height="30" rx="7" fill="#e6f3ec" stroke="#1f7a4d" stroke-width="1.5"/>
+        <text x="412" y="50"><tspan font-weight="800">[1번 글]</tspan> 저도 샀어요</text>
+        <rect x="400" y="66" width="340" height="30" rx="7" fill="#e6f3ec" stroke="#1f7a4d" stroke-width="1.5"/>
+        <text x="412" y="86"><tspan font-weight="800">[1번 글]</tspan> 당도 어때요?</text>
+        <rect x="400" y="102" width="340" height="30" rx="7" fill="#e6f3ec" stroke="#1f7a4d" stroke-width="1.5"/>
+        <text x="412" y="122"><tspan font-weight="800">[2번 글]</tspan> 내일 도착 예정입니다</text>
+        <rect x="400" y="138" width="340" height="30" rx="7" fill="#fdecea" stroke="#b3261e" stroke-width="1.5" stroke-dasharray="5 3"/>
+        <text x="412" y="158" fill="#b3261e" font-weight="700">[9번 글] 댓글 달기 → ❌ 없는 글이라 거부!</text>
+        <line x1="398" y1="45" x2="272" y2="45" stroke="#2b5fb0" stroke-width="1.8" marker-end="url(#m2)"/>
+        <line x1="398" y1="81" x2="272" y2="51" stroke="#2b5fb0" stroke-width="1.8" marker-end="url(#m2)"/>
+        <line x1="398" y1="117" x2="272" y2="91" stroke="#2b5fb0" stroke-width="1.8" marker-end="url(#m2)"/>
+        <line x1="398" y1="153" x2="272" y2="135" stroke="#b3261e" stroke-width="1.8" stroke-dasharray="5 4"/>
+        <text x="322" y="164" font-size="15" font-weight="800" fill="#b3261e">✕</text>
+        <rect x="20" y="178" width="720" height="30" rx="7" fill="#fdf4e3" stroke="#e7c88a"/>
+        <text x="32" y="198" font-size="13"><tspan font-weight="800" fill="#8a5a00">1번 글을 지우면?</tspan>  기본: 댓글이 있어서 삭제 거부  ·  “같이 지우기” 설정: 댓글 2개도 함께 삭제</text>
+      </g>
+    </svg>
+  </div>
+
+  <h3>🛡 외래키가 막아 주는 3가지</h3>
+  <div class="rules">
+    <div class="r"><div class="h">❌ 없는 글에 댓글 달기</div>9번 글이 없는데 9번 글 댓글을 저장하려 하면 막아요<div class="no">외래키가 없으면 → 주인 없는 댓글이 저장됨 · Error 1452</div></div>
+    <div class="r"><div class="h">❌ 댓글 달린 글 지우기</div>글만 사라지고 댓글만 남는 일을 막아요<div class="no">외래키가 없으면 → 댓글만 덩그러니 · Error 1451</div></div>
+    <div class="r"><div class="h">❌ 댓글 달린 글 번호 바꾸기</div>번호가 바뀌면 댓글이 엉뚱한 글을 가리키니까 막아요<div class="no">외래키가 없으면 → 연결이 끊어짐 · Error 1451</div></div>
+  </div>
+  <p class="formal">주인을 잃은 데이터를 <b>고아 데이터</b>라고 해요. 외래키는 고아 데이터가 생기지 않게 지켜 줍니다.</p>
+
+  <h3>🤔 언제 외래키를 쓸까?</h3>
+  <div class="hero-rule" style="padding:12px 16px"><div class="big" style="font-size:18px">“자식이 부모 없이 혼자 있으면 이상한가?” → 네! → 외래키</div></div>
+  <div class="cases">
+    <div class="case"><div class="rel"><span class="p">게시글</span><span class="ln"></span><span class="c">댓글</span></div><div class="w">글 없는 댓글은 이상해요</div><div class="fk">🔗 comment.BOARD_ID</div></div>
+    <div class="case"><div class="rel"><span class="p">회원</span><span class="ln"></span><span class="c">게시글</span></div><div class="w">쓴 사람 없는 글은 이상해요</div><div class="fk">🔗 board.REGISTER_ID</div></div>
+    <div class="case now"><div class="rel"><span class="p">회원</span><span class="ln"></span><span class="c">구매</span></div><div class="w">주인 없는 주문은 배송 불가 · Step 2 실습</div><div class="fk">🔗 buyTBL.userID</div></div>
+    <div class="case"><div class="rel"><span class="p">상품</span><span class="ln"></span><span class="c">리뷰</span></div><div class="w">없는 상품의 리뷰는 이상해요</div><div class="fk">🔗 review.ProductCode</div></div>
+    <div class="case"><div class="rel"><span class="p">카테고리</span><span class="ln"></span><span class="c">상품</span></div><div class="w">없는 분류의 상품은 이상해요</div><div class="fk">🔗 product.CategoryID</div></div>
+    <div class="case"><div class="rel"><span class="p">회원</span><span class="ln"></span><span class="c">댓글</span></div><div class="w">누가 썼는지 모르는 댓글은 이상해요</div><div class="fk">🔗 comment.REGISTER_ID</div></div>
+  </div>
+
+  <h3>🗑 부모를 지울 때 자식은 어떻게 할까? (3가지 중 선택)</h3>
+  <div class="opts">
+    <div class="opt"><div class="ic">🚫</div><div class="h">못 지우게 막기 (기본)</div><div class="ex">“댓글이 있는 글은 삭제할 수 없습니다”</div><div class="f">RESTRICT</div></div>
+    <div class="opt"><div class="ic">🧹</div><div class="h">같이 지우기</div><div class="ex">글을 지우면 달린 댓글도 함께 삭제</div><div class="f">ON DELETE CASCADE</div></div>
+    <div class="opt"><div class="ic">👻</div><div class="h">남기고 빈칸으로</div><div class="ex">회원이 탈퇴해도 글은 남기고 “탈퇴한 회원”으로 표시</div><div class="f">ON DELETE SET NULL · 그 칸이 비어 있어도 되는(NULL 허용) 칸이어야 해요</div></div>
+  </div>
+
+  <h3>💻 SQL로 외래키 걸기</h3>
+  <div class="two">
+<pre><span class="k">CREATE TABLE</span> comment (
+  COMMENT_ID      <span class="k">INT AUTO_INCREMENT PRIMARY KEY</span>,
+  BOARD_ID        <span class="k">INT NOT NULL</span>,   <span class="c">-- 몇 번 글의 댓글?</span>
+  COMMENT_CONTENT <span class="k">VARCHAR</span>(200),
+  REGISTER_ID     <span class="k">VARCHAR</span>(20),
+<span class="hl">  <span class="k">FOREIGN KEY</span> (BOARD_ID)            <span class="c">-- ← 이 칸은</span></span>
+<span class="hl">    <span class="k">REFERENCES</span> board(BOARD_ID)     <span class="c">-- ← board의 글 번호만 OK</span></span>
+<span class="hl">    <span class="k">ON DELETE CASCADE</span>               <span class="c">-- ← 글 지우면 댓글도</span></span>
+);</pre>
+    <div class="read" style="font-size:14.5px">
+      <b>📝 꼭 기억할 3가지</b><br>
+      ① <b>노란 세 줄</b>이 외래키입니다.<br>
+      ② 만들 때는 <b>부모(board) 먼저</b>, 지울 때는 <b>자식(comment) 먼저</b>.<br>
+      ③ 댓글의 BOARD_ID와 글의 BOARD_ID는 <b>같은 타입</b>(둘 다 INT)이어야 해요.
+    </div>
+  </div>
+</section>
+
+<!-- ======================= 최종 요약 ======================= -->
+<section class="part">
+  <div class="part-h"><span class="no">요약</span><h2>오늘 내용 한 표로</h2></div>
+  <div class="final">
+    <table>
+      <tr><th style="width:20%">개념</th><th>한 줄 정리</th><th style="width:34%">기억할 질문</th></tr>
+      <tr><td>정규화</td><td>뒤섞인 표를 주제별로 나눠 정리 (같은 정보 반복 금지)</td><td>표마다 주인공 이야기만 있나?</td></tr>
+      <tr><td>1정규화</td><td>✂ 한 칸에 하나만</td><td>한 칸에 여러 개를 적었나?</td></tr>
+      <tr><td>2정규화</td><td>👥 주인공이 둘이면, 한쪽만의 이야기는 빼기</td><td>주인공 한쪽만 알아도 정해지나?</td></tr>
+      <tr><td>3정규화</td><td>🙅 주인공이 아닌 남의 이야기는 빼기</td><td>다른 칸을 보고 정해지나?</td></tr>
+      <tr><td>ERD</td><td>🗺 표들이 어떻게 이어지는지 그린 지도 (🔑 🔗 하나 · 여러 개)</td><td>선을 따라 “하나는 여러 개를 가진다”로 읽히나?</td></tr>
+      <tr><td>외래키</td><td>🔗 자식의 번호표가 진짜 있는 부모를 가리키는지 검사</td><td>자식이 부모 없이 혼자 있으면 이상한가?</td></tr>
+    </table>
+  </div>
+</section>
+
+<nav class="site-pager" aria-label="이전 다음 문서"><a class="prev" href="step2-join.html"><small>← 이전</small><b>Step 2 · dino의 쇼핑 · 정규화 & JOIN</b></a><a class="next" href="step3-concept.html"><small>다음 →</small><b>Step 3 개념편 · sakila로 데이터 꺼내 보기</b></a></nav>
+<footer>MySQL Step 2 보충 자료 · 정규화 · ERD · 외래키</footer>
+</div>
+</body>
+</html>

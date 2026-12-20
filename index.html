@@ -1,0 +1,125 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>MySQL 교안 · 생성형 AI반</title>
+<meta name="description" content="생성형 AI반을 위한 MySQL 교안 모음: 데이터베이스 큰 그림, CRUD, 정규화와 JOIN, ERD와 외래키, sakila 실습">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/pretendard@1.3.9/dist/web/static/pretendard.min.css">
+<style>
+  :root{--ink:#1d2130;--muted:#4f5566;--line:#e2e5ee;--bg:#f4f6f9}
+  *{box-sizing:border-box;-webkit-print-color-adjust:exact;print-color-adjust:exact}
+  body{margin:0;background:var(--bg);color:var(--ink);font-family:Pretendard,-apple-system,"Apple SD Gothic Neo","Malgun Gothic",sans-serif;line-height:1.7;font-size:16px}
+  .wrap{max-width:960px;margin:0 auto;padding:36px 18px 70px}
+  .hero{background-color:#1d2130;background-image:linear-gradient(135deg,#0a4d48 0%,#2b5fb0 50%,#7a3fb0 100%);color:#fff;border-radius:22px;padding:40px 40px 36px}
+  .hero .tag{display:inline-block;background:rgba(255,255,255,.18);border-radius:999px;padding:3px 12px;font-size:13px;font-weight:700}
+  .hero h1{margin:12px 0 8px;font-size:32px;line-height:1.3}
+  .hero p{margin:0;opacity:.93;max-width:680px}
+  .start{display:inline-block;margin-top:18px;background:#fff;color:#1d2130;text-decoration:none;font-weight:800;border-radius:999px;padding:10px 20px}
+  .start:hover{background:#eef}
+  h2{font-size:20px;margin:34px 0 12px}
+  .path{display:flex;gap:8px;flex-wrap:wrap;align-items:center;font-size:14px;color:var(--muted)}
+  .path a.s{text-decoration:none;background:#fff;border:1px solid var(--line);border-radius:999px;padding:3px 12px;color:var(--ink);font-weight:700}
+  .path a.s:hover{border-color:var(--ink)}
+  .cards{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+  .card{display:flex;flex-direction:column;background:#fff;border:1px solid var(--line);border-radius:18px;padding:20px 22px;text-decoration:none;color:var(--ink);border-top:6px solid var(--c);transition:transform .12s,box-shadow .12s}
+  .card:hover{transform:translateY(-2px);box-shadow:0 8px 22px rgba(0,0,0,.08)}
+  .card .lv{font-size:13px;font-weight:800;color:var(--c)}
+  .card h3{margin:2px 0 6px;font-size:19px}
+  .card p{margin:0;color:var(--muted);font-size:14.5px}
+  .card ul{margin:10px 0 0;padding-left:18px;font-size:14px;color:var(--ink)}
+  .card .go{margin-top:auto;padding-top:12px;font-weight:800;color:var(--c);font-size:14px}
+  .card.sub{background:#fbfbfd}
+  .c0{--c:#0f766e}.c1{--c:#1f7a4d}.c2{--c:#2b5fb0}.c3{--c:#7a3fb0}
+  .tips{display:grid;grid-template-columns:repeat(3,1fr);gap:12px}
+  .tip{background:#fff;border:1px solid var(--line);border-radius:14px;padding:14px 16px;font-size:14.5px}
+  .tip b{display:block;margin-bottom:2px}
+  footer{text-align:center;color:var(--muted);font-size:13px;margin-top:36px}
+  @media (max-width:760px){.cards,.tips{grid-template-columns:1fr}.hero{padding:28px 22px}.hero h1{font-size:25px}}
+</style>
+<style id="src-css">
+.src-box{background:#fff;border:1px solid #e3e6ee;border-radius:16px;padding:18px 20px;margin:0 0 8px}
+.src-all{display:inline-flex;align-items:center;gap:8px;background:#1d2130;color:#fff;text-decoration:none;font-weight:800;border-radius:999px;padding:9px 18px;margin-bottom:14px}
+.src-all:hover{background:#000}
+.src-box table{width:100%;border-collapse:collapse;font-size:14.5px}
+.src-box td{padding:8px 6px;border-top:1px solid #eef0f5;vertical-align:top}
+.src-box td:first-child{white-space:nowrap;font-weight:700;color:#1d2130;width:7.5em}
+.src-box a.f{font-family:Consolas,monospace;color:#1d4fa8;font-weight:700;text-decoration:none;word-break:break-all}
+.src-box a.f:hover{text-decoration:underline}
+.src-box small{color:#4f5566}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+<header class="hero">
+  <span class="tag">생성형 AI반 · MySQL</span>
+  <h1>데이터베이스 교안<br>큰 그림부터 JOIN · 서브쿼리까지</h1>
+  <p>쇼핑몰 수박 리뷰, dino의 쇼핑, DVD 대여점(sakila) 이야기로 데이터베이스와 SQL을 차근차근 배워요. 위에서부터 순서대로 보면 됩니다.</p>
+  <a class="start" href="step0-overview.html">Step 0부터 시작하기 →</a>
+</header>
+
+<h2>📚 학습 순서</h2>
+<div class="path"><a class="s" href="step0-overview.html">Step 0 큰 그림</a>→<a class="s" href="step1-crud.html">Step 1 CRUD</a>→<a class="s" href="step2-join.html">Step 2 정규화 · JOIN</a>→<a class="s" href="step2-summary.html">Step 2 보충</a>→<a class="s" href="step3-concept.html">Step 3 개념</a>→<a class="s" href="step3-practice.html">Step 3 실습</a></div>
+
+<h2>🗂 교안 목록</h2>
+<div class="cards">
+  <a class="card c0" href="step0-overview.html">
+    <span class="lv">STEP 0 · 개념</span>
+    <h3>데이터베이스 큰 그림</h3>
+    <p>코드 전에 지도부터. DB가 무엇이고 어떤 종류가 있는지, 생성형 AI는 DB를 어떻게 쓰는지.</p>
+    <ul><li>데이터 → 정보 → 지식, DBMS, SQL 분류</li><li>관계형 · NoSQL(MongoDB) · 벡터 DB(Chroma) · RAG</li><li>ER 모델, 키, 무결성, 관계 대수</li></ul>
+    <span class="go">열기 →</span>
+  </a>
+  <a class="card c1" href="step1-crud.html">
+    <span class="lv">STEP 1 · 실습</span>
+    <h3>수박 리뷰로 배우는 DB &amp; CRUD</h3>
+    <p>쇼핑몰 수박 상품에 리뷰를 쓰고·보고·고치고·지우며 SQL의 기본을 익혀요.</p>
+    <ul><li>CREATE DATABASE · CREATE TABLE</li><li>INSERT · SELECT · UPDATE · DELETE</li><li>WHERE, LIKE, 안전 모드</li></ul>
+    <span class="go">열기 →</span>
+  </a>
+  <a class="card c2" href="step2-join.html">
+    <span class="lv">STEP 2 · 실습</span>
+    <h3>dino의 쇼핑 · 정규화 &amp; JOIN</h3>
+    <p>회원과 구매를 왜 나눠 저장하는지, 나눈 표를 어떻게 다시 합쳐 보는지.</p>
+    <ul><li>제1 · 2 · 3정규형</li><li>INNER JOIN, 별칭, GROUP BY, VIEW</li><li>고아 데이터와 외래키</li></ul>
+    <span class="go">열기 →</span>
+  </a>
+  <a class="card c2 sub" href="step2-summary.html">
+    <span class="lv">STEP 2 · 보충 자료</span>
+    <h3>정규화 · ERD · 외래키 쉽게 정리</h3>
+    <p>“표마다 주인공이 있다” 한 문장으로 정규화를 정리하고, ERD 읽는 법과 외래키를 그림으로.</p>
+    <ul><li>생활 예시로 보는 1 · 2 · 3정규화</li><li>쇼핑몰 · 게시판 ERD</li><li>외래키 = 번호표 검사</li></ul>
+    <span class="go">열기 →</span>
+  </a>
+  <a class="card c3" href="step3-concept.html">
+    <span class="lv">STEP 3 · 개념편</span>
+    <h3>sakila로 데이터 꺼내 보기</h3>
+    <p>DVD 대여점 데이터로 조회의 모든 것을 비유와 그림으로 이해해요.</p>
+    <ul><li>WHERE 거름망, GROUP BY 바구니</li><li>SQL 실행 순서, UNION vs JOIN</li><li>서브쿼리 = 질문 안의 질문</li></ul>
+    <span class="go">열기 →</span>
+  </a>
+  <a class="card c3 sub" href="step3-practice.html">
+    <span class="lv">STEP 3 · 실습 코드편</span>
+    <h3>sakila 실습 코드 48묶음</h3>
+    <p>Workbench 옆에 띄워 두고 복사 → 실행. ⭐ 표시만 먼저 해도 OK.</p>
+    <ul><li>SELECT부터 서브쿼리까지 주제별 정리</li><li>연습 문제 7개 (정답 포함)</li><li>AI에게 SQL 물어보는 프롬프트</li></ul>
+    <span class="go">열기 →</span>
+  </a>
+</div>
+
+<!--src--><h2>📥 실습 소스 받기</h2>
+<div class="src-box"><a class="src-all" href="src/mysql_lesson_sources_all.zip" download>⬇ 소스 전체 한 번에 받기 (zip)</a>
+<table><tr><td>Step 0</td><td><a class="f" href="src/step0_demo_mysql.sql" download>step0_demo_mysql.sql</a> <small>(MySQL)</small><br><a class="f" href="src/step0_demo_mongodb.js" download>step0_demo_mongodb.js</a> <small>(MongoDB · mongosh)</small><br><a class="f" href="src/step0_demo_chroma.py" download>step0_demo_chroma.py</a> <small>(Chroma · Python)</small><br><small>보여주기용 · 같은 데이터를 3가지 DB에 저장해 비교 (실습 X)</small></td></tr><tr><td>Step 1</td><td><a class="f" href="src/watermelon.sql" download>watermelon.sql</a><br><small>수박 후기 게시판 · DDL과 CRUD</small></td></tr><tr><td>Step 2</td><td><a class="f" href="src/userTBL_DB.sql" download>userTBL_DB.sql</a> <small>(회원)</small><br><a class="f" href="src/buyTBL_DB.sql" download>buyTBL_DB.sql</a> <small>(구매)</small><br><small>gmarketDB · CRUD · JOIN · VIEW</small></td></tr><tr><td>Step 2+</td><td><a class="f" href="src/step2_board_comment_fk.sql" download>step2_board_comment_fk.sql</a><br><small>게시판 · 댓글 외래키(CASCADE) 실습</small></td></tr><tr><td>Step 3</td><td><a class="f" href="src/mysql_sakila_db_1_select.sql" download>mysql_sakila_db_1_select.sql</a><br><a class="f" href="src/mysql_sakila_db_2_count_GROUP_BY.sql" download>mysql_sakila_db_2_count_GROUP_BY.sql</a><br><a class="f" href="src/mysql_sakila_db_3_UNION.sql" download>mysql_sakila_db_3_UNION.sql</a><br><a class="f" href="src/mysql_sakila_db_4_JOIN.sql" download>mysql_sakila_db_4_JOIN.sql</a><br><a class="f" href="src/mysql_sakila_db_5_Subquery.sql" download>mysql_sakila_db_5_Subquery.sql</a><br><small>sakila · SELECT · GROUP BY · UNION · JOIN · 서브쿼리</small></td></tr></table>
+<p><small>SQL 파일은 Workbench에서 <b>File → Open SQL Script</b>로 열고, 교안 순서대로 한 문장씩 <code>Ctrl + Enter</code>로 실행하세요. 만들고 → 지우고 → 다시 만드는 연습이 들어 있어서 한꺼번에 실행하면 안 돼요.</small></p></div><!--/src-->
+<h2>💡 이렇게 보세요</h2>
+<div class="tips">
+  <div class="tip"><b>🧭 왼쪽 목차</b>읽는 위치가 왼쪽 목차에 표시돼요. 휴대폰에서는 위쪽에 있어요.</div>
+  <div class="tip"><b>📋 복사 버튼</b>코드 오른쪽 위 “복사”를 누르고 Workbench에 붙여 넣어 실행해요.</div>
+  <div class="tip"><b>🏠 전체 목차</b>어느 페이지에서든 오른쪽 아래 버튼으로 이 페이지로 돌아와요.</div>
+</div>
+
+<footer>MySQL 교안 · 생성형 AI반 · 실습 환경: MySQL 8.0.31 이상 + MySQL Workbench</footer>
+</div>
+</body>
+</html>

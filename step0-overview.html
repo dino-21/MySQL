@@ -1,0 +1,733 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Step 0 · 데이터베이스 큰 그림 (생성형 AI반)</title>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/pretendard@1.3.9/dist/web/static/pretendard.min.css">
+<style>
+  :root{--bg:#f5f8f8;--paper:#fff;--ink:#1d2130;--muted:#4f5566;--line:#dfe6e6;--main:#0f766e;--soft:#e3f4f2;
+        --blue:#2b5fb0;--bsoft:#e8f0fb;--green:#1f7a4d;--gsoft:#e6f3ec;--red:#b3261e;--rsoft:#fdecea;--amber:#8a5a00;--asoft:#fdf4e3;--purple:#7a3fb0;--psoft:#f3ebfb}
+  *{box-sizing:border-box;-webkit-print-color-adjust:exact;print-color-adjust:exact}
+  html{scroll-behavior:smooth}
+  body{margin:0;font-family:Pretendard,-apple-system,"Apple SD Gothic Neo","Malgun Gothic",sans-serif;background:var(--bg);color:var(--ink);line-height:1.75;font-size:16px}
+  .layout{display:grid;grid-template-columns:260px 1fr;min-height:100vh}
+  nav.toc{position:sticky;top:0;height:100vh;overflow-y:auto;background:var(--paper);border-right:1px solid var(--line);padding:22px 14px}
+  nav.toc .brand{font-weight:800;font-size:17px}
+  nav.toc .sub{color:var(--muted);font-size:13px;margin-bottom:12px}
+  nav.toc a{display:block;color:var(--ink);text-decoration:none;padding:5px 10px;border-radius:8px;font-size:14px;border-left:3px solid transparent}
+  nav.toc a:hover{background:var(--soft);color:var(--main)}
+  nav.toc a.active{background:var(--main);color:#fff;font-weight:700;border-left-color:#0a4d48}
+  nav.toc a.done{color:var(--muted)}
+  nav.toc a.done::after{content:" ✓";color:var(--green);font-size:12px}
+  nav.toc .grp{font-size:12px;font-weight:800;color:var(--main);margin:14px 10px 3px}
+  .progress{height:6px;background:var(--line);border-radius:99px;overflow:hidden;margin:0 10px 10px}
+  .progress span{display:block;height:100%;width:0;background:var(--main)}
+  main{max-width:920px;padding:40px 40px 120px;min-width:0}
+  header.hero{background:linear-gradient(135deg,#0a4d48,#0f766e 55%,#2b5fb0 140%);background-color:#0f766e;color:#fff;border-radius:20px;padding:34px 36px;margin-bottom:18px}
+  header.hero .tag{display:inline-block;background:rgba(255,255,255,.18);border-radius:999px;padding:3px 12px;font-size:13px;font-weight:700}
+  header.hero h1{margin:10px 0 6px;font-size:29px;line-height:1.35}
+  header.hero p{margin:0;opacity:.93}
+  .roadmap{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin-bottom:26px}
+  .roadmap div{background:var(--paper);border:1px solid var(--line);border-radius:12px;padding:10px 12px;font-size:14px}
+  .roadmap div b{display:block;color:var(--main)}
+  .roadmap a{display:block;background:var(--paper);border:1px solid var(--line);border-radius:12px;padding:10px 12px;font-size:14px;color:var(--ink);text-decoration:none}.roadmap a b{display:block;color:var(--main)}.roadmap a:hover{border-color:var(--main)}
+  .roadmap div.now{border:2px solid var(--main);background:var(--soft)}
+  .part{margin:34px 0 12px;display:flex;align-items:center;gap:10px}
+  .part span{background:var(--ink);color:#fff;border-radius:8px;padding:3px 12px;font-weight:800;font-size:14px}
+  .part h2{margin:0;font-size:22px}
+  section{background:var(--paper);border:1px solid var(--line);border-radius:18px;padding:28px 32px;margin-bottom:20px;scroll-margin-top:16px}
+  h3{margin:0 0 6px;font-size:21px;display:flex;align-items:center;gap:10px}
+  h3 .num{background:var(--main);color:#fff;border-radius:8px;font-size:14px;padding:2px 10px;flex-shrink:0}
+  h4{font-size:17px;margin:22px 0 6px}
+  .one{background:var(--soft);border-radius:14px;padding:13px 18px;font-size:17px;margin:10px 0 14px}
+  .one b{color:var(--main)}
+  table{border-collapse:collapse;width:100%;font-size:14.5px;margin:10px 0}
+  th,td{border:1px solid var(--line);padding:7px 11px;text-align:left;vertical-align:top}
+  th{background:#eef4f3}
+  code{background:#eef0f5;border-radius:5px;padding:0 5px;font-size:.92em}
+  pre{background:#1d2130;color:#e8eaf2;border-radius:12px;padding:12px 16px;overflow-x:auto;font-family:Consolas,"D2Coding",monospace;font-size:13.5px;line-height:1.6;margin:8px 0}
+  pre .k{color:#8fc3ff;font-weight:700} pre .s{color:#f3c47a} pre .c{color:#9aa3b8} pre .f{color:#9fe0b8}
+  .box{border-radius:12px;padding:12px 16px;margin:14px 0;border-left:5px solid}
+  .box.tip{background:var(--gsoft);border-color:var(--green)}
+  .box.warn{background:var(--rsoft);border-color:var(--red)}
+  .box.note{background:var(--asoft);border-color:var(--amber)}
+  .box.ai{background:var(--psoft);border-color:var(--purple)}
+  .box b.t{display:block;margin-bottom:2px}
+  .diag{border:1px dashed #b9d6d2;border-radius:14px;background:#f8fcfb;padding:16px;margin:16px 0}
+  .diag .cap{font-size:13.5px;font-weight:800;color:var(--main);margin-bottom:10px}
+  .diag svg{width:100%;height:auto;display:block}
+  .grid2{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+  .grid3{display:grid;grid-template-columns:repeat(3,1fr);gap:12px}
+  .grid4{display:grid;grid-template-columns:repeat(4,1fr);gap:10px}
+  .card{border:1px solid var(--line);border-radius:12px;padding:12px 14px;background:#fff}
+  .card h5{margin:0 0 4px;font-size:15.5px}
+  .card p{margin:0;font-size:14px;color:var(--muted)}
+  .card .ex{font-size:13px;margin-top:6px;color:var(--ink)}
+  .card pre{font-size:12px;padding:8px 10px}
+  .ic{font-size:26px;line-height:1.2}
+  .flow{display:flex;gap:6px;flex-wrap:wrap;align-items:stretch}
+  .flow .p{flex:1;min-width:110px;border:2px solid var(--main);border-radius:12px;background:#fff;padding:9px;text-align:center;font-size:13.5px}
+  .flow .p b{display:block;color:var(--main);font-size:14.5px}
+  .flow .p.hl{background:var(--soft)}
+  .flow .a{display:flex;align-items:center;color:var(--muted);font-size:18px}
+  .tl{display:grid;grid-template-columns:repeat(5,1fr);gap:8px}
+  .tl .g{border-radius:12px;padding:10px;font-size:13.5px;border:2px solid var(--line);background:#fff}
+  .tl .g .n{font-weight:800;font-size:13px;color:var(--muted)}
+  .tl .g b{display:block;font-size:15.5px}
+  .tl .g.now{border-color:var(--main);background:var(--soft)}
+  .tl .g.ai{border-color:var(--purple);background:var(--psoft)}
+  .mini{border-collapse:collapse;font-size:13px;width:auto;margin:4px 0}
+  .mini th,.mini td{padding:3px 9px}
+  .hlrow td{background:#fff3c4;font-weight:700}
+  .hlcol{background:#fff3c4;font-weight:700}
+  .quiz details{border:1px solid var(--line);border-radius:10px;padding:10px 14px;margin:8px 0;background:#fbfdfd}
+  .quiz summary{cursor:pointer;font-weight:700}
+  .src{font-size:13px;color:var(--muted)}
+  .src a{color:var(--blue)}
+  footer{text-align:center;color:var(--muted);font-size:13px}
+  @media (max-width:900px){.layout{grid-template-columns:minmax(0,1fr)}nav.toc{position:static;height:auto}main{padding:18px 12px 80px}section{padding:20px 16px}.grid2,.grid3,.grid4,.roadmap,.tl{grid-template-columns:1fr}table{display:block;overflow-x:auto}}
+  @media print{nav.toc{display:none}.layout{display:block}main{max-width:none;padding:0}.diag,.card{break-inside:avoid}}
+</style>
+<style id="sitenav-css">
+.site-home{position:fixed;right:18px;bottom:18px;z-index:50;background:#1d2130;color:#fff;text-decoration:none;border-radius:999px;padding:9px 16px;font-size:14px;font-weight:700;box-shadow:0 4px 14px rgba(0,0,0,.25);font-family:Pretendard,"Malgun Gothic",sans-serif}
+.site-home:hover{background:#000}
+.site-pager{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin:28px 0 8px;font-family:Pretendard,"Malgun Gothic",sans-serif}
+.site-pager a{display:block;border:1px solid #d9dde6;background:#fff;border-radius:14px;padding:12px 16px;text-decoration:none;color:#1d2130}
+.site-pager a:hover{border-color:#1d2130}
+.site-pager small{display:block;color:#4f5566;font-size:12.5px}
+.site-pager b{font-size:15px}
+.site-pager .next{text-align:right;grid-column:2}
+.toc-home{display:block;margin:0 0 10px;font-size:13px;font-weight:700;text-decoration:none;color:#4f5566}
+.toc-home:hover{text-decoration:underline}
+@media print{.site-home,.site-pager,.toc-home{display:none}}
+</style>
+<style id="dl-css">
+.dl-bar{display:flex;flex-wrap:wrap;align-items:center;gap:8px;background:#fff;border:1px dashed #9aa3b8;border-radius:14px;padding:12px 16px;margin:0 0 24px;font-family:Pretendard,"Malgun Gothic",sans-serif;font-size:14px}
+.dl-bar b{margin-right:4px}
+.dl-bar a{display:inline-flex;align-items:center;gap:6px;background:#1d2130;color:#fff;text-decoration:none;border-radius:999px;padding:5px 14px;font-weight:700;font-size:13.5px}
+.dl-bar a:hover{background:#000}
+.dl-bar small{color:#4f5566;flex-basis:100%}
+@media print{.dl-bar{display:none}}
+</style>
+</head>
+<body>
+<a class="site-home" href="index.html" title="전체 목차">🏠 전체 목차</a>
+<div class="layout">
+<nav class="toc">
+  <a class="toc-home" href="index.html">← 전체 목차</a>
+  <div class="brand">🧭 Step 0 · 큰 그림</div>
+  <div class="sub">데이터베이스 전체 개념</div>
+  <div class="progress" aria-hidden="true"><span id="progressBar"></span></div>
+  <div class="grp">PART 1 데이터</div>
+  <a href="#s1">1. 데이터 → 정보 → 지식</a>
+  <a href="#s2">2. 데이터의 3가지 모양</a>
+  <div class="grp">PART 2 데이터베이스</div>
+  <a href="#s3">3. 파일 대신 DB를 쓰는 이유</a>
+  <a href="#s4">4. 데이터베이스란?</a>
+  <a href="#s5">5. DBMS와 SQL</a>
+  <div class="grp">PART 3 DB 종류</div>
+  <a href="#s6">6. DB의 역사</a>
+  <a href="#s7">7. 관계형 vs NoSQL</a>
+  <a href="#s8">8. NoSQL 4가지</a>
+  <a href="#s9">9. 벡터 DB · AI 시대</a>
+  <a href="#s10">10. RAG · AI가 DB를 쓰는 법</a>
+  <a href="#s11">11. 같은 데이터, 3가지 DB</a>
+  <a href="#s12">12. 그 밖의 DB</a>
+  <a href="#s13">13. 언제 어떤 DB?</a>
+  <div class="grp">PART 4 설계</div>
+  <a href="#s14">14. 데이터 모델링</a>
+  <a href="#s15">15. ER 모델</a>
+  <a href="#s16">16. 관계 모델 용어</a>
+  <a href="#s17">17. 키의 종류</a>
+  <a href="#s18">18. 무결성 규칙</a>
+  <div class="grp">PART 5 SQL의 뿌리</div>
+  <a href="#s19">19. 관계 대수 = SQL의 원리</a>
+  <a href="#s20">20. SQL의 특징 · 분류</a>
+  <div class="grp">마무리</div>
+  <a href="#s21">21. 한 장 요약</a>
+  <a href="#s22">22. 확인 퀴즈</a>
+</nav>
+<main>
+
+<header class="hero">
+  <span class="tag">MySQL Step 0 · 생성형 AI반</span>
+  <h1>데이터베이스 큰 그림<br>표(MySQL)부터 벡터 DB(Chroma)까지</h1>
+  <p>코드를 배우기 전에 지도를 먼저 봐요. 데이터베이스가 무엇이고, 어떤 종류가 있고, 생성형 AI는 데이터베이스를 어떻게 쓰는지 한 번에 정리합니다.</p>
+</header>
+<div class="dl-bar"><b>👀 보여주기용 예제 받기</b><a href="src/step0_demo_mysql.sql" download>⬇ MySQL</a><a href="src/step0_demo_mongodb.js" download>⬇ MongoDB</a><a href="src/step0_demo_chroma.py" download>⬇ Chroma</a><small>보여주기용 예제예요(실습 X). 11장 “같은 데이터, 3가지 DB”를 직접 비교해 보고 싶을 때 열어 보세요.</small></div>
+
+
+
+
+
+<div class="roadmap">
+  <div class="now"><b>Step 0 · 지금</b>큰 그림 · 개념</div>
+  <a href="step1-crud.html"><b>Step 1</b>DB 만들기 · CRUD (수박 리뷰)</a>
+  <a href="step2-join.html"><b>Step 2</b>정규화 · JOIN (쇼핑몰)</a>
+  <a href="step3-concept.html"><b>Step 3</b>조회 · 집계 · 서브쿼리 (sakila)</a>
+</div>
+
+<!-- ================= PART 1 ================= -->
+<div class="part"><span>PART 1</span><h2>데이터 이야기</h2></div>
+
+<section id="s1">
+  <h3><span class="num">1</span>데이터 → 정보 → 지식 → 지혜</h3>
+  <div class="one">데이터는 <b>날것의 기록</b>이에요. 정리하고 의미를 붙일수록 <b>정보 → 지식 → 지혜</b>로 가치가 올라가요. 데이터베이스는 그 첫 단계인 <b>데이터를 잘 모아 두는 곳</b>입니다.</div>
+  <div class="diag">
+    <div class="cap">📐 DIKW 피라미드 · 수박 가게로 보기</div>
+    <svg viewBox="0 0 760 250" role="img" aria-label="아래에서 위로 데이터, 정보, 지식, 지혜 네 단계 피라미드와 수박 가게 예시">
+      <g font-family="Pretendard,'Malgun Gothic',sans-serif" text-anchor="middle">
+        <polygon points="40,240 320,240 290,186 70,186" fill="#cfe9e6"/>
+        <polygon points="70,182 290,182 260,128 100,128" fill="#a7d8d2"/>
+        <polygon points="100,124 260,124 230,70 130,70" fill="#5fb3aa"/>
+        <polygon points="130,66 230,66 180,10" fill="#0f766e"/>
+        <g font-size="15" font-weight="800"><text x="180" y="219" fill="#0a4d48">데이터 Data</text><text x="180" y="161" fill="#0a4d48">정보 Information</text><text x="180" y="103" fill="#fff">지식 Knowledge</text><text x="180" y="52" fill="#fff" font-size="12">지혜</text></g>
+        <g text-anchor="start" font-size="14">
+          <text x="360" y="211">📝 “7/1 수박 3통, 7/2 수박 5통, 12/1 수박 0통 …”</text>
+          <text x="360" y="230" font-size="12" fill="#4f5566">아직 의미를 붙이지 않은 기록</text>
+          <text x="360" y="153">📊 “수박은 7~8월에 가장 많이 팔린다”</text>
+          <text x="360" y="172" font-size="12" fill="#4f5566">정리하고 분석해서 의미가 생김</text>
+          <text x="360" y="95">💡 “여름 전에 수박 재고를 늘리면 매출이 오른다”</text>
+          <text x="360" y="114" font-size="12" fill="#4f5566">경험과 합쳐진 노하우</text>
+          <text x="360" y="40">🦉 “올해는 장마가 길다 → 입고 시기를 늦추자”</text>
+          <text x="360" y="59" font-size="12" fill="#4f5566">상황에 맞게 판단하는 능력</text>
+        </g>
+      </g>
+    </svg>
+  </div>
+  <div class="box ai"><b class="t">🤖 생성형 AI와 연결</b>ChatGPT 같은 AI도 엄청난 양의 <b>데이터</b>를 학습해서 <b>지식</b>처럼 답해요. 그런데 우리 회사의 최신 데이터는 모르기 때문에, AI에게 데이터베이스를 연결해 주는 기술(RAG, 10장)이 중요해졌어요.</div>
+</section>
+
+<section id="s2">
+  <h3><span class="num">2</span>데이터의 3가지 모양</h3>
+  <div class="one">데이터는 <b>얼마나 정리된 모양인지</b>에 따라 정형 · 반정형 · 비정형으로 나눠요.</div>
+  <div class="grid3">
+    <div class="card"><div class="ic">📋</div><h5>정형 데이터</h5><p>칸이 정해진 <b>표</b>. 엑셀, MySQL 테이블</p>
+      <table class="mini"><tr><th>아이디</th><th>상품</th><th>수량</th></tr><tr><td>dino</td><td>수박</td><td>1</td></tr></table>
+      <div class="ex">➡ 관계형 DB(MySQL)가 담당</div></div>
+    <div class="card"><div class="ic">🧩</div><h5>반정형 데이터</h5><p>구조는 있지만 칸이 자유로움. <b>JSON</b>, XML, HTML, 로그</p>
+<pre>{ "user": "dino",
+  "item": "수박",
+  "tags": ["여름","과일"] }</pre>
+      <div class="ex">➡ 문서 DB(MongoDB)가 잘 다룸</div></div>
+    <div class="card"><div class="ic">🖼</div><h5>비정형 데이터</h5><p>정해진 구조가 없음. <b>글, 사진, 영상, 음성</b></p>
+      <div class="ex" style="background:#f3f4f7;border-radius:8px;padding:6px 8px">“수박이 정말 달고 시원해요! 아이들이 좋아해요 🍉”</div>
+      <div class="ex">➡ 생성형 AI가 주로 다루는 데이터 · 벡터 DB로 검색</div></div>
+  </div>
+  <div class="box tip"><b class="t">세상 데이터의 대부분은 비정형</b>리뷰 글, 상담 기록, PDF 문서, 사진처럼 표에 넣기 어려운 데이터가 훨씬 많아요. 생성형 AI가 주목받는 이유가 바로 이런 데이터를 이해할 수 있기 때문이에요.</div>
+</section>
+
+<!-- ================= PART 2 ================= -->
+<div class="part"><span>PART 2</span><h2>데이터베이스와 DBMS</h2></div>
+
+<section id="s3">
+  <h3><span class="num">3</span>파일 대신 데이터베이스를 쓰는 이유</h3>
+  <div class="one">예전에는 프로그램마다 <b>자기 파일</b>을 따로 만들어 데이터를 저장했어요(파일 처리 시스템). 엑셀 파일을 부서마다 따로 관리하는 것과 비슷해요.</div>
+  <div class="grid2">
+    <div class="card" style="border-color:#f3c2bd"><h5 style="color:var(--red)">📁 파일로 따로따로 관리하면</h5>
+      <p>① <b>같은 데이터가 여러 파일에 중복</b> → 주소를 한 곳만 고치면 서로 달라짐<br>
+      ② <b>파일 구조를 바꾸면 프로그램도 고쳐야</b> 함 (데이터 종속성)<br>
+      ③ <b>여러 명이 동시에</b> 쓰기 어렵고, 보안·복구 기능이 약함<br>
+      ④ 파일 관리까지 프로그램이 해야 해서 <b>개발이 어려움</b></p></div>
+    <div class="card" style="border-color:#a8d5bb"><h5 style="color:var(--green)">🗄 데이터베이스로 모아서 관리하면</h5>
+      <p>① 한 곳에 모아 <b>중복과 불일치가 줄어듦</b><br>
+      ② 프로그램과 데이터가 분리되어 <b>독립성</b>이 생김<br>
+      ③ 여러 명이 <b>동시에</b> 쓰고, <b>권한·보안·백업·복구</b> 가능<br>
+      ④ 데이터 관리는 DBMS가 맡아서 <b>개발이 쉬워짐</b></p></div>
+  </div>
+</section>
+
+<section id="s4">
+  <h3><span class="num">4</span>데이터베이스란?</h3>
+  <div class="one"><b>데이터베이스(DB)</b> = 여러 사람이 함께 쓰려고, 컴퓨터에 <b>체계적으로 모아 둔 데이터의 집합</b></div>
+  <h4>DB에 담긴 데이터의 4가지 성격</h4>
+  <div class="grid4">
+    <div class="card"><h5>🤝 공유 데이터</h5><p>여러 사용자가 함께 써요</p></div>
+    <div class="card"><h5>🧷 통합 데이터</h5><p>중복을 최소로 줄여 한 곳에</p></div>
+    <div class="card"><h5>💾 저장 데이터</h5><p>컴퓨터가 읽을 수 있는 곳에 저장</p></div>
+    <div class="card"><h5>⚙ 운영 데이터</h5><p>조직이 일하는 데 계속 필요</p></div>
+  </div>
+  <h4>DB의 4가지 특징</h4>
+  <div class="grid4">
+    <div class="card"><h5>⚡ 실시간 접근</h5><p>요청하면 바로 답해요</p></div>
+    <div class="card"><h5>🔄 계속 변화</h5><p>추가·수정·삭제로 늘 최신 상태</p></div>
+    <div class="card"><h5>👥 동시 공유</h5><p>여러 명이 같은 데이터를 동시에</p></div>
+    <div class="card"><h5>🔎 내용으로 찾기</h5><p>저장 위치가 아니라 <b>값</b>으로 찾아요<br><code>WHERE name = 'dino'</code></p></div>
+  </div>
+  <p style="margin-top:12px">쇼핑몰, 은행, 병원, 학교, SNS, 검색 엔진까지 데이터를 다루는 거의 모든 서비스 뒤에는 데이터베이스가 있어요.</p>
+</section>
+
+<section id="s5">
+  <h3><span class="num">5</span>DBMS와 SQL · 데이터베이스 관리인과 그 언어</h3>
+  <div class="one"><b>DBMS</b>(DataBase Management System)는 데이터베이스를 관리해 주는 <b>프로그램</b>이에요. 창고(DB)를 지키는 <b>관리인</b>이라고 생각하세요. MySQL, Oracle, MongoDB 모두 DBMS예요.</div>
+  <div class="diag">
+    <div class="cap">📐 사람 → DBMS(관리인) → 데이터베이스(창고)</div>
+    <div class="flow">
+      <div class="p"><b>👩‍💻 사용자들</b>일반 사용자 (앱·웹 화면)<br>개발자 (프로그램)<br>SQL 사용자<br>DB 관리자(DBA)</div>
+      <div class="a">➜<br>SQL</div>
+      <div class="p hl"><b>🧑‍🔧 DBMS</b>요청 해석 · 권한 확인<br>동시 사용 정리 · 백업·복구<br><small>MySQL, Oracle, MongoDB …</small></div>
+      <div class="a">➜</div>
+      <div class="p"><b>🗄 데이터베이스</b>실제 데이터가<br>저장된 곳</div>
+    </div>
+  </div>
+  <h4>DBMS에게 말하는 언어 = SQL · 4가지 종류</h4>
+  <table>
+    <tr><th style="width:24%">분류</th><th>하는 일</th><th style="width:28%">명령어</th><th style="width:14%">배운 곳</th></tr>
+    <tr><td><b>DDL</b> 정의어</td><td>표 같은 <b>구조</b>를 만들고 바꾸고 지움</td><td>CREATE · ALTER · DROP</td><td>Step 1·2</td></tr>
+    <tr><td><b>DML</b> 조작어</td><td>표 안의 <b>데이터</b>를 넣고 읽고 고치고 지움</td><td>INSERT · SELECT · UPDATE · DELETE</td><td>Step 1~3</td></tr>
+    <tr><td><b>DCL</b> 제어어</td><td>누가 무엇을 할 수 있는지 <b>권한</b> 관리</td><td>GRANT · REVOKE</td><td>—</td></tr>
+    <tr><td><b>TCL</b> 트랜잭션 제어어</td><td>작업을 <b>확정</b>하거나 <b>되돌림</b></td><td>COMMIT · ROLLBACK</td><td>Step 1·2</td></tr>
+  </table>
+  <div class="box tip"><b class="t">DBMS를 쓰면 좋은 점</b>중복·불일치 감소 · 데이터 독립성 · 동시 공유 · 보안 향상 · 표준화 · 무결성(정확성) 향상 · 장애 시 복구 · 개발·유지 비용 감소</div>
+</section>
+
+<!-- ================= PART 3 ================= -->
+<div class="part"><span>PART 3</span><h2>데이터베이스의 종류 · 표에서 벡터까지</h2></div>
+
+<section id="s6">
+  <h3><span class="num">6</span>데이터베이스의 역사 · 한눈에</h3>
+  <div class="diag">
+    <div class="cap">📐 세대별 데이터베이스</div>
+    <div class="tl">
+      <div class="g"><span class="n">1세대</span><b>🌳 계층 · 네트워크</b>데이터를 나무(트리)나 그물(그래프) 모양으로 연결<br><small>IMS, IDS</small></div>
+      <div class="g now"><span class="n">2세대 · 지금도 주인공</span><b>📋 관계형 (RDBMS)</b>데이터를 <b>표</b>로 저장하고 SQL로 다룸<br><small>MySQL, Oracle, SQL Server</small></div>
+      <div class="g"><span class="n">3세대</span><b>📦 객체지향 · 객체관계</b>프로그래밍의 “객체” 개념을 DB에<br><small>O2, GemStone</small></div>
+      <div class="g"><span class="n">4세대</span><b>🌐 NoSQL · NewSQL</b>표 대신 문서·키값·그래프 / 대용량·분산 처리<br><small>MongoDB, Redis, Spanner</small></div>
+      <div class="g ai"><span class="n">AI 시대</span><b>🧭 벡터 DB</b>글·사진의 <b>의미</b>를 숫자로 저장해 비슷한 것을 찾음<br><small>Chroma, Pinecone, pgvector</small></div>
+    </div>
+  </div>
+  <p>새 세대가 나와도 예전 것이 사라지지 않아요. 지금도 회원·주문·결제처럼 <b>정확해야 하는 데이터는 관계형 DB</b>가 주인공이고, 필요에 따라 NoSQL과 벡터 DB를 <b>함께</b> 써요.</p>
+</section>
+
+<section id="s7">
+  <h3><span class="num">7</span>관계형 DB vs NoSQL</h3>
+  <div class="one"><b>NoSQL</b>은 “Not Only SQL”이라는 뜻으로 많이 설명해요. 표가 아닌 다른 모양으로 저장하는 DB를 통틀어 부르는 말이에요.</div>
+  <table>
+    <tr><th style="width:18%">비교</th><th>📋 관계형 (MySQL 등)</th><th>🌐 NoSQL (MongoDB 등)</th></tr>
+    <tr><td>저장 모양</td><td>칸이 정해진 <b>표</b></td><td>문서(JSON), 키-값, 그래프 등 <b>자유로운 모양</b></td></tr>
+    <tr><td>구조(스키마)</td><td><b>미리 정해야</b> 함 (CREATE TABLE)</td><td>없거나 <b>자유롭게 바꿀 수</b> 있음</td></tr>
+    <tr><td>정확성</td><td>트랜잭션으로 <b>정확성 보장</b> (은행·결제에 강함)</td><td>속도·확장을 위해 일부 기능을 포기하기도 함</td></tr>
+    <tr><td>검색</td><td>JOIN 같은 <b>복잡한 검색</b>에 강함</td><td>단순하고 <b>빠른</b> 검색에 강함</td></tr>
+    <tr><td>늘리기(확장)</td><td>서버 한 대를 <b>더 좋게</b> 만드는 방식이 기본</td><td>서버를 <b>여러 대로 늘리기</b> 쉬움</td></tr>
+    <tr><td>어울리는 데이터</td><td>정형 데이터</td><td>정형 + 반정형 + 비정형, 대용량</td></tr>
+  </table>
+  <div class="box note"><b class="t">NewSQL</b>관계형 DB의 정확성 + NoSQL의 확장성을 합치려는 DB예요. 예: 구글 Spanner. 이름만 알아 두면 충분해요.</div>
+</section>
+
+<section id="s8">
+  <h3><span class="num">8</span>NoSQL 4가지 종류</h3>
+  <div class="grid2">
+    <div class="card"><div class="ic">📄</div><h5>문서 DB · MongoDB</h5><p>데이터를 <b>JSON 문서</b>로 저장. 문서마다 칸이 달라도 OK</p>
+<pre>{ "_id": 1, "user": "dino",
+  "review": "수박이 달아요",
+  "photos": ["a.jpg", "b.jpg"] }</pre>
+      <div class="ex">👍 게시글, 상품 정보, 앱 데이터처럼 모양이 자주 바뀌는 데이터</div></div>
+    <div class="card"><div class="ic">🔑</div><h5>키-값 DB · Redis, DynamoDB</h5><p><b>이름표(키) → 값</b>. 가장 단순하고 아주 빠름</p>
+<pre>"session:dino"  →  "로그인 중"
+"cart:dino"     →  "수박 1, 김치 1"</pre>
+      <div class="ex">👍 로그인 상태, 장바구니, 실시간 순위, 캐시</div></div>
+    <div class="card"><div class="ic">🏛</div><h5>컬럼 DB · Cassandra, HBase</h5><p>관련 있는 칸끼리 묶어서(컬럼 패밀리) 저장. 줄마다 칸 구성이 달라도 됨</p>
+<pre>dino  | 프로필:{이름,주소} | 활동:{로그인시각…}</pre>
+      <div class="ex">👍 아주 많은 로그·센서 데이터를 여러 서버에 나눠 저장</div></div>
+    <div class="card"><div class="ic">🕸</div><h5>그래프 DB · Neo4j</h5><p><b>점(노드)과 선(관계)</b>으로 저장. 연결을 따라가며 검색</p>
+<pre>(dino) -친구→ (tree) -친구→ (sun)
+(dino) -구매→ (수박)</pre>
+      <div class="ex">👍 친구 추천, “이 상품을 산 사람이 산 상품”, 사기 탐지</div></div>
+  </div>
+</section>
+
+<section id="s9">
+  <h3><span class="num">9</span>벡터 DB · 생성형 AI 시대의 데이터베이스</h3>
+  <div class="one">벡터 DB는 글·사진의 <b>“뜻”을 숫자 좌표로 바꿔 저장</b>하고, <b>뜻이 비슷한 것</b>을 찾아 주는 DB예요. “수박”이라는 글자가 없어도 “여름 과일”로 찾을 수 있어요.</div>
+  <h4>① 임베딩 · 뜻을 좌표로 바꾸기</h4>
+  <p>AI 모델(임베딩 모델)이 문장을 읽고 숫자 목록(벡터)으로 바꿔요. 예: “수박이 달아요” → <code>[0.12, -0.80, 0.33, …]</code> (보통 수백~수천 개의 숫자)</p>
+  <div class="diag">
+    <div class="cap">📐 뜻이 비슷하면 가까이 놓여요 (2차원으로 단순화한 그림)</div>
+    <svg viewBox="0 0 760 300" role="img" aria-label="과일, 동물, 탈것 단어들이 뜻에 따라 무리지어 있고, 여름 과일이라는 질문 점 근처에 수박과 참외가 있다">
+      <g font-family="Pretendard,'Malgun Gothic',sans-serif" font-size="14" font-weight="700">
+        <rect x="10" y="10" width="740" height="280" rx="12" fill="#fff" stroke="#dfe6e6"/>
+        <ellipse cx="170" cy="100" rx="130" ry="65" fill="#fdecea" opacity=".7"/>
+        <circle cx="120" cy="80" r="7" fill="#b3261e"/><text x="132" y="85">🍉 수박</text>
+        <circle cx="150" cy="125" r="7" fill="#b3261e"/><text x="162" y="130">🍈 참외</text>
+        <circle cx="230" cy="90" r="7" fill="#b3261e"/><text x="242" y="95">🍓 딸기</text>
+        <text x="215" y="158" font-size="12" fill="#b3261e">과일 무리</text>
+        <ellipse cx="560" cy="90" rx="140" ry="60" fill="#e8f0fb" opacity=".8"/>
+        <circle cx="510" cy="80" r="7" fill="#2b5fb0"/><text x="522" y="85">🐶 강아지</text>
+        <circle cx="600" cy="110" r="7" fill="#2b5fb0"/><text x="612" y="115">🐱 고양이</text>
+        <text x="470" y="145" font-size="12" fill="#2b5fb0">동물 무리</text>
+        <ellipse cx="520" cy="225" rx="150" ry="45" fill="#e6f3ec" opacity=".8"/>
+        <circle cx="450" cy="225" r="7" fill="#1f7a4d"/><text x="462" y="230">🚗 자동차</text>
+        <circle cx="580" cy="220" r="7" fill="#1f7a4d"/><text x="592" y="225">🚌 버스</text>
+        <text x="420" y="262" font-size="12" fill="#1f7a4d">탈것 무리</text>
+        <circle cx="140" cy="105" r="52" fill="none" stroke="#7a3fb0" stroke-width="2.5" stroke-dasharray="6 4"/>
+        <polygon points="140,99 146,111 134,111" fill="#7a3fb0"/>
+        <text x="40" y="215" fill="#7a3fb0">❓ 질문: “여름에 먹기 좋은 과일”</text>
+        <text x="40" y="238" fill="#7a3fb0" font-size="12" font-weight="500">질문도 좌표로 바꾼 뒤, 가장 가까운 점들(수박·참외)을 찾아요</text>
+        <line x1="140" y1="200" x2="140" y2="160" stroke="#7a3fb0" stroke-width="2"/>
+      </g>
+    </svg>
+  </div>
+  <h4>② 일반 검색 vs 벡터 검색</h4>
+  <table>
+    <tr><th style="width:20%"></th><th>🔤 일반 검색 (MySQL LIKE)</th><th>🧭 벡터 검색 (벡터 DB)</th></tr>
+    <tr><td>찾는 방식</td><td><b>글자</b>가 같은지</td><td><b>뜻</b>이 가까운지</td></tr>
+    <tr><td>“여름 과일” 검색</td><td>“여름 과일” 글자가 있는 것만</td><td>“수박이 시원해요”, “참외 달아요”도 찾음</td></tr>
+    <tr><td>결과</td><td>맞다 / 틀리다</td><td>비슷한 순서대로 TOP N</td></tr>
+  </table>
+  <h4>③ 대표적인 벡터 DB</h4>
+  <div class="grid3">
+    <div class="card"><h5>🟣 Chroma (ChromaDB)</h5><p>LLM 앱을 위한 <b>오픈 소스</b> 벡터 DB. 노트북에서 파이썬으로 바로 써 볼 수 있을 만큼 가벼워 <b>수업·실습용으로 좋아요</b>.</p></div>
+    <div class="card"><h5>☁ 전용 벡터 DB</h5><p>Pinecone, Qdrant, Weaviate, Milvus 등. 대용량 서비스용</p></div>
+    <div class="card"><h5>➕ 기존 DB + 벡터 기능</h5><p><b>PostgreSQL + pgvector</b>(오픈 소스 확장), <b>MongoDB Atlas Vector Search</b>, <b>MySQL 9의 VECTOR 타입</b></p></div>
+  </div>
+  <div class="box note"><b class="t">MySQL도 벡터를 저장할 수 있어요 (단, 주의)</b>MySQL 9.0부터 <code>VECTOR</code> 칸 타입이 생겼어요. 하지만 공식 문서(9.6)를 보면 벡터끼리 거리를 재는 <code>DISTANCE()</code> 함수는 유료 제품(HeatWave on OCI, MySQL AI)에서만 쓸 수 있고, 무료로 설치하는 일반 MySQL에는 없어요. 무료 MySQL로 “뜻 검색”까지 실습하기는 어렵기 때문에, 수업에서는 <b>Chroma</b>를 쓰는 편이 쉬워요.</div>
+</section>
+
+<section id="s10">
+  <h3><span class="num">10</span>RAG · 생성형 AI가 데이터베이스를 쓰는 법</h3>
+  <div class="one"><b>RAG</b>(Retrieval-Augmented Generation, 검색 증강 생성) = AI가 답하기 전에 <b>우리 데이터에서 관련 내용을 먼저 찾아 보고</b> 답하게 하는 방법. “오픈북 시험”이라고 생각하세요.</div>
+  <div class="diag">
+    <div class="cap">📐 RAG 흐름 · 쇼핑몰 상담 챗봇 예시</div>
+    <p style="margin:0 0 6px;font-weight:700;color:var(--main)">준비 (처음 한 번 + 문서가 바뀔 때마다)</p>
+    <div class="flow">
+      <div class="p"><b>📚 문서</b>FAQ, 상품 설명,<br>리뷰, 매뉴얼</div><div class="a">➜</div>
+      <div class="p"><b>✂ 잘게 나누기</b>문단 단위로</div><div class="a">➜</div>
+      <div class="p"><b>🔢 임베딩</b>뜻 → 숫자 좌표</div><div class="a">➜</div>
+      <div class="p hl"><b>🧭 벡터 DB 저장</b>Chroma 등</div>
+    </div>
+    <p style="margin:14px 0 6px;font-weight:700;color:var(--purple)">질문할 때마다</p>
+    <div class="flow">
+      <div class="p"><b>🙋 질문</b>“수박 환불 돼요?”</div><div class="a">➜</div>
+      <div class="p"><b>🔢 임베딩</b>질문도 좌표로</div><div class="a">➜</div>
+      <div class="p hl"><b>🔎 비슷한 문서 찾기</b>“신선식품 환불 규정” 문단</div><div class="a">➜</div>
+      <div class="p"><b>🤖 LLM</b>질문 + 찾은 문서를<br>함께 읽고 답변</div>
+    </div>
+  </div>
+  <div class="box ai"><b class="t">그럼 MySQL은 필요 없나요? 아니에요!</b>챗봇이 “dino님 주문은 내일 도착해요”라고 답하려면 <b>정확한 주문 데이터</b>가 필요해요. 이건 MySQL이 맡아요. 실제 AI 서비스는 <b>MySQL(정확한 데이터) + 벡터 DB(뜻 검색)</b>를 함께 쓰는 경우가 많아요.</div>
+</section>
+
+<section id="s11">
+  <h3><span class="num">11</span>같은 데이터를 3가지 DB에 저장해 보기</h3>
+  <p>“dino가 수박 리뷰를 남겼다”를 각 DB에 저장하고 찾는 모습이에요. 문법을 외울 필요는 없고, <b>모양의 차이</b>만 보세요.</p>
+  <div class="grid3">
+    <div class="card"><h5>📋 MySQL · 표</h5>
+<pre><span class="k">INSERT INTO</span> review
+ (user_id, content)
+<span class="k">VALUES</span> (<span class="s">'dino'</span>,
+ <span class="s">'수박이 달아요'</span>);
+
+<span class="k">SELECT</span> * <span class="k">FROM</span> review
+<span class="k">WHERE</span> content
+ <span class="k">LIKE</span> <span class="s">'%수박%'</span>;</pre>
+      <div class="ex">글자 “수박”이 있는 리뷰만 찾음</div></div>
+    <div class="card"><h5>📄 MongoDB · 문서</h5>
+<pre>db.review.insertOne({
+  user: <span class="s">"dino"</span>,
+  content: <span class="s">"수박이 달아요"</span>,
+  photos: [<span class="s">"a.jpg"</span>]
+});
+
+db.review.find(
+  { user: <span class="s">"dino"</span> }
+);</pre>
+      <div class="ex">칸(photos)을 자유롭게 추가 가능</div></div>
+    <div class="card"><h5>🧭 Chroma · 벡터 (파이썬)</h5>
+<pre><span class="k">import</span> chromadb
+db = chromadb.Client()
+col = db.create_collection(<span class="s">"review"</span>)
+col.add(
+  ids=[<span class="s">"r1"</span>, <span class="s">"r2"</span>, <span class="s">"r3"</span>],
+  documents=[<span class="s">"수박이 달아요"</span>,
+    <span class="s">"참외가 시원해요"</span>,
+    <span class="s">"배송이 늦었어요"</span>])
+
+col.query(
+  query_texts=[<span class="s">"여름 과일 추천"</span>],
+  n_results=<span class="f">2</span>)  <span class="c"># 가까운 2개</span></pre>
+      <div class="ex">글자가 달라도 <b>뜻이 비슷한</b> 리뷰를 가까운 순서로 찾음</div></div>
+  </div>
+  <div class="box tip"><b class="t">Chroma가 알아서 해 주는 것</b>위 예제에서 문장만 넣으면 Chroma가 기본 임베딩 모델로 좌표 변환까지 해 줘요. 그래서 생성형 AI 실습의 첫 벡터 DB로 많이 써요. 처음 실행할 때 임베딩 모델을 내려받으므로 인터넷 연결이 필요해요. 또 기본 임베딩 모델은 영어 위주라, <b>한국어 문서</b>를 다룰 때는 다국어 임베딩 모델을 지정해 주는 것이 좋아요.</div>
+</section>
+
+<section id="s12">
+  <h3><span class="num">12</span>그 밖의 데이터베이스</h3>
+  <div class="grid3">
+    <div class="card"><div class="ic">🏭</div><h5>데이터 웨어하우스</h5><p>여러 DB의 데이터를 모아 둔 <b>분석 전용 창고</b>. 과거 데이터까지 쌓아 두고 <b>읽기(분석)만</b> 해요. 매출 리포트, 대시보드에 사용</p>
+      <div class="ex">특징: 주제 중심 · 통합 · 잘 안 바뀜 · 시간에 따른 변화 기록</div></div>
+    <div class="card"><div class="ic">🌍</div><h5>분산 데이터베이스</h5><p>여러 지역의 서버에 데이터를 <b>나눠 저장</b>하지만, 사용자는 <b>하나의 DB처럼</b> 써요. 한 곳이 고장 나도 다른 곳이 일해요</p>
+      <div class="ex">장점: 안정성·확장성 / 단점: 설계·관리 비용</div></div>
+    <div class="card"><div class="ic">📱</div><h5>모바일 · 내장형 DB</h5><p>휴대폰 앱 <b>안에</b> 들어가는 작은 DB. 저사양에서도 돌아가고, 서버와 <b>동기화</b>해요</p>
+      <div class="ex">예: SQLite (안드로이드·아이폰에 기본으로 들어 있어 많은 앱이 사용해요)</div></div>
+  </div>
+</section>
+
+<section id="s13">
+  <h3><span class="num">13</span>언제 어떤 DB를 쓸까?</h3>
+  <table>
+    <tr><th style="width:38%">이런 데이터라면</th><th style="width:26%">이런 DB</th><th>이유</th></tr>
+    <tr><td>회원, 주문, 결제, 재고</td><td>📋 <b>관계형</b> (MySQL)</td><td>정확해야 하고, 표들이 서로 연결됨</td></tr>
+    <tr><td>게시글, 상품 상세, 앱 설정 (모양이 자주 바뀜)</td><td>📄 <b>문서 DB</b> (MongoDB)</td><td>칸을 자유롭게 바꿀 수 있음</td></tr>
+    <tr><td>로그인 상태, 장바구니, 실시간 순위</td><td>🔑 <b>키-값</b> (Redis)</td><td>아주 빠름</td></tr>
+    <tr><td>친구 관계, 추천</td><td>🕸 <b>그래프</b> (Neo4j)</td><td>연결 따라가기에 강함</td></tr>
+    <tr><td>AI 챗봇의 문서 검색, 비슷한 상품·이미지 찾기</td><td>🧭 <b>벡터 DB</b> (Chroma)</td><td>뜻으로 찾음</td></tr>
+    <tr><td>월별 매출 분석, 경영 대시보드</td><td>🏭 <b>데이터 웨어하우스</b></td><td>대량 분석 전용</td></tr>
+  </table>
+  <div class="box tip"><b class="t">정답은 “함께 쓰기”</b>큰 서비스는 한 가지 DB만 쓰지 않아요. 쇼핑몰 하나에도 MySQL(주문) + Redis(장바구니) + 벡터 DB(AI 상담)가 함께 있을 수 있어요. 그래서 기본기인 <b>관계형 DB와 SQL</b>부터 확실히 익히는 거예요.</div>
+</section>
+
+<!-- ================= PART 4 ================= -->
+<div class="part"><span>PART 4</span><h2>데이터베이스 설계 · 모델링</h2></div>
+
+<section id="s14">
+  <h3><span class="num">14</span>데이터 모델링 · 현실을 DB로 옮기기</h3>
+  <div class="one"><b>데이터 모델링</b> = 현실 세계의 데이터를 데이터베이스에 넣을 수 있게 <b>설계도</b>로 바꾸는 과정. 집을 짓기 전에 설계도부터 그리는 것과 같아요.</div>
+  <div class="diag">
+    <div class="cap">📐 모델링 단계</div>
+    <div class="flow">
+      <div class="p"><b>🌏 현실 세계</b>“학생이 과목을 수강한다”</div><div class="a">➜</div>
+      <div class="p hl"><b>개념적 모델링</b>사람이 이해하는 그림<br><small>→ ER 다이어그램 (15장)</small></div><div class="a">➜</div>
+      <div class="p hl"><b>논리적 모델링</b>DB가 이해하는 구조<br><small>→ 표(릴레이션) · 키 (16·17장)</small></div><div class="a">➜</div>
+      <div class="p"><b>물리적 구현</b>실제 테이블 만들기<br><small>→ CREATE TABLE (Step 1)</small></div>
+    </div>
+  </div>
+</section>
+
+<section id="s15">
+  <h3><span class="num">15</span>ER 모델 · 개체 · 속성 · 관계</h3>
+  <div class="one">피터 첸(Peter Chen)이 만든 <b>개체-관계(ER) 모델</b>은 세 가지로 세상을 그려요: <b>개체</b>(누가/무엇이), <b>속성</b>(어떤 정보), <b>관계</b>(서로 어떻게 연결).</div>
+  <div class="diag">
+    <div class="cap">📐 ER 다이어그램 · 사각형 = 개체, 타원 = 속성, 마름모 = 관계</div>
+    <svg viewBox="0 0 760 210" role="img" aria-label="학생 개체와 과목 개체가 수강 관계로 연결된 ER 다이어그램. 학생의 속성은 학번(키), 이름, 학과. 과목의 속성은 과목번호(키), 과목명. 학생 N, 과목 M">
+      <g font-family="Pretendard,'Malgun Gothic',sans-serif" font-size="14" font-weight="700" text-anchor="middle">
+        <g stroke="#4f5566" stroke-width="1.5"><line x1="100" y1="45" x2="130" y2="95"/><line x1="200" y1="40" x2="170" y2="95"/><line x1="150" y1="190" x2="150" y2="135"/>
+        <line x1="580" y1="45" x2="600" y2="95"/><line x1="690" y1="45" x2="640" y2="95"/>
+        <line x1="210" y1="115" x2="320" y2="115"/><line x1="440" y1="115" x2="560" y2="115"/></g>
+        <ellipse cx="80" cy="32" rx="52" ry="20" fill="#fff" stroke="#0f766e" stroke-width="1.8"/><text x="80" y="37" text-decoration="underline">학번</text>
+        <ellipse cx="210" cy="28" rx="45" ry="20" fill="#fff" stroke="#0f766e" stroke-width="1.8"/><text x="210" y="33">이름</text>
+        <ellipse cx="150" cy="190" rx="45" ry="18" fill="#fff" stroke="#0f766e" stroke-width="1.8"/><text x="150" y="195">학과</text>
+        <rect x="90" y="95" width="120" height="40" fill="#e3f4f2" stroke="#0f766e" stroke-width="2.5"/><text x="150" y="120">학생</text>
+        <polygon points="380,85 440,115 380,145 320,115" fill="#fdf4e3" stroke="#8a5a00" stroke-width="2.5"/><text x="380" y="120">수강</text>
+        <rect x="560" y="95" width="120" height="40" fill="#e3f4f2" stroke="#0f766e" stroke-width="2.5"/><text x="620" y="120">과목</text>
+        <ellipse cx="560" cy="32" rx="58" ry="20" fill="#fff" stroke="#0f766e" stroke-width="1.8"/><text x="560" y="37" text-decoration="underline">과목번호</text>
+        <ellipse cx="700" cy="32" rx="50" ry="20" fill="#fff" stroke="#0f766e" stroke-width="1.8"/><text x="700" y="37">과목명</text>
+        <text x="240" y="108" fill="#b3261e">N</text><text x="525" y="108" fill="#b3261e">M</text>
+        <text x="380" y="190" font-size="12.5" font-weight="500" fill="#4f5566">학생 한 명은 여러 과목을, 과목 하나는 여러 학생이 수강 → N : M</text>
+      </g>
+    </svg>
+    <p style="margin:6px 0 0;font-size:13.5px">밑줄 친 속성(학번, 과목번호) = <b>키 속성</b>. 개체 하나하나를 구별해 줘요.</p>
+  </div>
+  <div class="grid3">
+    <div class="card"><h5>🧍 개체 (Entity)</h5><p>저장할 가치가 있는 사람·물건·개념·사건<br><small>예: 학생, 과목, 회원, 주문</small></p></div>
+    <div class="card"><h5>🏷 속성 (Attribute)</h5><p>개체의 특징. 표의 <b>열(칸)</b>이 돼요<br><small>예: 학번, 이름, 학과</small></p></div>
+    <div class="card"><h5>🔗 관계 (Relationship)</h5><p>개체끼리의 의미 있는 연결<br><small>예: 학생이 과목을 <b>수강</b>한다</small></p></div>
+  </div>
+  <h4>관계의 3가지 개수 (매핑 카디널리티)</h4>
+  <table>
+    <tr><th style="width:14%">관계</th><th>뜻</th><th>예</th><th style="width:26%">표로 만들 때</th></tr>
+    <tr><td><b>1 : 1</b></td><td>하나 ↔ 하나</td><td>나라 ↔ 수도</td><td>한쪽 표에 합치거나 키로 연결</td></tr>
+    <tr><td><b>1 : N</b></td><td>하나 ↔ 여러 개</td><td>회원 1명 ↔ 주문 여러 건 (Step 2)</td><td>N쪽 표에 외래키</td></tr>
+    <tr><td><b>N : M</b></td><td>여러 개 ↔ 여러 개</td><td>학생 ↔ 과목, 영화 ↔ 배우 (Step 3)</td><td><b>연결표</b>를 가운데 둠</td></tr>
+  </table>
+  <h4>속성의 종류 <small style="font-size:13px;color:var(--amber)">· 심화 · 가볍게</small></h4>
+  <table>
+    <tr><th style="width:24%">종류</th><th>뜻</th><th>예</th></tr>
+    <tr><td>단일 값 / 다중 값</td><td>값이 하나만 / 여러 개 가능</td><td>나이 / 연락처 여러 개</td></tr>
+    <tr><td>단순 / 복합</td><td>더 못 나눔 / 나눌 수 있음</td><td>가격 / 주소(시·구·동)</td></tr>
+    <tr><td>유도 속성</td><td>다른 값으로 계산해 낼 수 있음</td><td>생년월일 → 나이</td></tr>
+    <tr><td>키 속성</td><td>개체를 하나씩 구별함</td><td>학번, 회원 아이디</td></tr>
+    <tr><td>널 속성</td><td>비어 있어도(NULL) 되는 속성</td><td>주소2</td></tr>
+  </table>
+  <div class="box note"><b class="t">조금 더 · 필수 참여와 약한 개체</b><b>필수 참여</b>는 모든 개체가 반드시 관계에 참여해야 하는 것(모든 부서에는 관리자가 있다), <b>선택 참여</b>는 일부만 참여해도 되는 것이에요. <b>약한 개체</b>는 다른 개체가 있어야만 존재할 수 있는 개체예요(직원이 있어야 그 직원의 부양가족 정보가 있다). ER 다이어그램에서는 이중선·이중 사각형으로 그려요.</div>
+</section>
+
+<section id="s16">
+  <h3><span class="num">16</span>관계 데이터 모델 · 같은 것, 다른 이름</h3>
+  <div class="one">관계형 DB는 데이터를 <b>표</b>에 담아요. 그런데 책마다 같은 것을 다른 이름으로 불러서 헷갈려요. 아래 표 하나로 정리!</div>
+  <div class="diag">
+    <div class="cap">📐 표 하나에 붙는 이름들 · 회원 릴레이션</div>
+    <table class="mini" style="width:100%">
+      <tr><th class="hlcol">아이디 🔑</th><th>이름</th><th>나이</th><th>등급</th></tr>
+      <tr class="hlrow"><td>dino</td><td>홍길동</td><td>25</td><td>gold</td></tr>
+      <tr><td class="hlcol">tree</td><td>이순신</td><td>30</td><td>silver</td></tr>
+      <tr><td class="hlcol">sun</td><td>임꺽정</td><td>NULL</td><td>silver</td></tr>
+    </table>
+    <p style="margin:8px 0 0;font-size:13.5px">노란 <b>세로줄</b> 하나 = 속성(열) · 노란 <b>가로줄</b> 하나 = 투플(행) · 이 표는 <b>차수 4</b>(열 4개), <b>카디널리티 3</b>(행 3개)</p>
+  </div>
+  <table>
+    <tr><th>관계 모델 용어</th><th>보통 부르는 말</th><th>파일 시스템 용어</th><th>뜻</th></tr>
+    <tr><td><b>릴레이션</b></td><td>테이블(표)</td><td>파일</td><td>한 주제의 데이터를 담은 표</td></tr>
+    <tr><td><b>투플</b></td><td>행 · 로우 · 레코드</td><td>레코드</td><td>가로 한 줄 (회원 1명)</td></tr>
+    <tr><td><b>속성</b></td><td>열 · 컬럼 · 칸</td><td>필드</td><td>세로 한 줄 (이름)</td></tr>
+    <tr><td><b>도메인</b></td><td>허용되는 값의 범위</td><td>—</td><td>등급 칸에는 gold/silver/bronze만</td></tr>
+    <tr><td><b>차수</b></td><td>열 개수</td><td>—</td><td>4</td></tr>
+    <tr><td><b>카디널리티</b></td><td>행 개수</td><td>—</td><td>3</td></tr>
+    <tr><td><b>널(NULL)</b></td><td>빈칸</td><td>—</td><td>아직 모르거나 없는 값 (0이나 공백과 다름)</td></tr>
+  </table>
+  <div class="grid2">
+    <div class="card"><h5>스키마 = 틀 (잘 안 바뀜)</h5><p><code>회원(아이디, 이름, 나이, 등급)</code><br>표의 이름과 칸 구성. CREATE TABLE로 만드는 것</p></div>
+    <div class="card"><h5>인스턴스 = 내용물 (계속 바뀜)</h5><p>지금 이 순간 표에 들어 있는 행들<br>INSERT·UPDATE·DELETE로 바뀌는 것</p></div>
+  </div>
+  <h4>릴레이션(표)의 4가지 규칙</h4>
+  <div class="grid4">
+    <div class="card"><h5>① 같은 행 금지</h5><p>완전히 똑같은 행은 2개 있을 수 없어요</p></div>
+    <div class="card"><h5>② 행 순서 무관</h5><p>행의 순서는 의미가 없어요</p></div>
+    <div class="card"><h5>③ 열 순서 무관</h5><p>열의 순서도 의미가 없어요</p></div>
+    <div class="card"><h5>④ 한 칸에 하나</h5><p>원자값만 · 제1정규화와 같은 말!</p></div>
+  </div>
+</section>
+
+<section id="s17">
+  <h3><span class="num">17</span>키의 종류 · 줄을 구별하는 열쇠</h3>
+  <div class="one"><b>키</b> = 표에서 행 하나를 콕 집어 구별해 주는 칸(또는 칸들의 묶음). 두 가지 조건이 중요해요: <b>유일성</b>(겹치지 않음) · <b>최소성</b>(꼭 필요한 칸만)</div>
+  <div class="diag">
+    <div class="cap">📐 키들의 포함 관계 · 회원(아이디, 이메일, 이름, 주소)</div>
+    <svg viewBox="0 0 760 240" role="img" aria-label="슈퍼키 안에 후보키가 있고, 후보키는 기본키와 대체키로 나뉜다">
+      <g font-family="Pretendard,'Malgun Gothic',sans-serif" font-size="14" text-anchor="middle">
+        <ellipse cx="300" cy="120" rx="285" ry="110" fill="#e3f4f2" stroke="#0f766e" stroke-width="2"/>
+        <text x="300" y="34" font-weight="800" fill="#0a4d48">슈퍼키 · 유일하기만 하면 OK</text>
+        <text x="110" y="120" font-size="12.5">(아이디, 이름)</text><text x="110" y="140" font-size="12.5">(이메일, 주소)</text>
+        <ellipse cx="350" cy="130" rx="170" ry="75" fill="#fff" stroke="#2b5fb0" stroke-width="2"/>
+        <text x="350" y="76" font-weight="800" fill="#2b5fb0">후보키 · 유일 + 최소</text>
+        <rect x="200" y="100" width="135" height="64" rx="10" fill="#fdf4e3" stroke="#8a5a00" stroke-width="2"/>
+        <text x="267" y="124" font-weight="800" fill="#8a5a00">기본키 (PK)</text><text x="267" y="148">아이디</text>
+        <rect x="360" y="100" width="135" height="64" rx="10" fill="#f2f0f7" stroke="#4f5566" stroke-width="1.5"/>
+        <text x="427" y="124" font-weight="800" fill="#4f5566">대체키</text><text x="427" y="148">이메일</text>
+        <g text-anchor="start" font-size="13.5">
+          <text x="600" y="70" font-weight="800">🔗 외래키 (FK)</text>
+          <text x="600" y="92">다른 표의 기본키를</text><text x="600" y="110">가리키는 칸</text>
+          <text x="600" y="134" fill="#4f5566">예: 주문 표의</text><text x="600" y="152" fill="#4f5566">회원아이디</text>
+        </g>
+      </g>
+    </svg>
+  </div>
+  <table>
+    <tr><th style="width:18%">키</th><th>쉬운 말</th><th style="width:30%">회원 표 예</th></tr>
+    <tr><td><b>슈퍼키</b></td><td>겹치지 않기만 하면 됨 (칸이 남아돌아도 OK)</td><td>(아이디, 이름), (이메일, 주소) …</td></tr>
+    <tr><td><b>후보키</b></td><td>겹치지 않으면서, 칸을 하나라도 빼면 구별이 안 되는 <b>최소 묶음</b></td><td>아이디, 이메일</td></tr>
+    <tr><td><b>기본키</b></td><td>후보키 중에서 <b>대표로 뽑힌</b> 키. NULL·중복 불가</td><td>아이디</td></tr>
+    <tr><td><b>대체키</b></td><td>후보키였지만 기본키로 뽑히지 못한 키</td><td>이메일</td></tr>
+    <tr><td><b>외래키</b></td><td>다른 표의 기본키를 가리켜 표끼리 연결</td><td>주문 표의 회원아이디</td></tr>
+  </table>
+</section>
+
+<section id="s18">
+  <h3><span class="num">18</span>무결성 규칙 · 데이터가 틀리지 않게</h3>
+  <div class="one"><b>무결성</b> = 데이터에 결함이 없는 상태(정확하고 올바름). DBMS가 규칙을 지켜 잘못된 데이터가 들어오지 못하게 막아요.</div>
+  <div class="grid2">
+    <div class="card" style="border-color:#e7c88a"><h5>🔑 개체 무결성</h5><p><b>기본키는 비어 있으면(NULL) 안 된다</b> (그리고 겹치면 안 된다)<br>→ 아이디 없는 회원, 같은 아이디 두 명 ❌<br><small>Step 2에서 본 “Duplicate entry” 오류</small></p></div>
+    <div class="card" style="border-color:#a8d5bb"><h5>🔗 참조 무결성</h5><p><b>외래키는 없는 값을 가리키면 안 된다</b><br>→ 없는 회원의 주문, 없는 글의 댓글 ❌<br><small>Step 2 외래키 요약에서 본 “번호표 검사”</small></p></div>
+  </div>
+  <p>이 밖에 칸마다 허용된 값만 넣게 하는 <b>도메인 무결성</b>(예: 성별 칸에는 Female/Male만 → ENUM)도 있어요.</p>
+</section>
+
+<!-- ================= PART 5 ================= -->
+<div class="part"><span>PART 5</span><h2>SQL의 뿌리 <small style="font-size:14px;color:var(--amber)">· 심화 · 가볍게 읽기</small></h2></div>
+
+<section id="s19">
+  <h3><span class="num">19</span>관계 대수 · SQL이 일하는 원리</h3>
+  <div class="one"><b>관계 대수</b>는 표를 다루는 <b>수학 연산</b>이에요. 우리가 쓰는 SQL은 결국 이 연산들의 조합이에요. 기호는 외울 필요 없고, <b>SQL의 무엇과 같은지</b>만 연결하세요.</div>
+  <div class="diag">
+    <div class="cap">📐 셀렉트는 가로줄 고르기, 프로젝트는 세로줄 고르기</div>
+    <div class="grid2">
+      <div><b>셀렉트 σ · 조건에 맞는 <u>행</u> 고르기</b> = <code>WHERE</code>
+        <table class="mini" style="width:100%"><tr><th>아이디</th><th>이름</th><th>등급</th></tr><tr class="hlrow"><td>dino</td><td>홍길동</td><td>gold</td></tr><tr><td>tree</td><td>이순신</td><td>silver</td></tr><tr><td>sun</td><td>임꺽정</td><td>silver</td></tr></table>
+        <small>WHERE 등급 = 'gold'</small></div>
+      <div><b>프로젝트 π · 원하는 <u>열</u>만 고르기</b> = <code>SELECT 칸</code>
+        <table class="mini" style="width:100%"><tr><th>아이디</th><th class="hlcol">이름</th><th>등급</th></tr><tr><td>dino</td><td class="hlcol">홍길동</td><td>gold</td></tr><tr><td>tree</td><td class="hlcol">이순신</td><td>silver</td></tr><tr><td>sun</td><td class="hlcol">임꺽정</td><td>silver</td></tr></table>
+        <small>SELECT 이름</small></div>
+    </div>
+  </div>
+  <table>
+    <tr><th style="width:24%">관계 대수 연산</th><th>쉬운 뜻</th><th style="width:30%">SQL에서는</th></tr>
+    <tr><td colspan="3" style="background:#eef4f3;font-weight:800">집합 연산 · 두 표가 같은 모양일 때</td></tr>
+    <tr><td>합집합 ∪</td><td>둘 중 하나에라도 있는 행</td><td><code>UNION</code></td></tr>
+    <tr><td>교집합 ∩</td><td>둘 다에 있는 행</td><td><code>INTERSECT</code></td></tr>
+    <tr><td>차집합 −</td><td>앞에는 있고 뒤에는 없는 행</td><td><code>EXCEPT</code></td></tr>
+    <tr><td>카티션 프로덕트 ×</td><td>모든 행끼리 모든 조합</td><td><code>CROSS JOIN</code></td></tr>
+    <tr><td colspan="3" style="background:#eef4f3;font-weight:800">관계 연산 · 표를 다루는 전용 연산</td></tr>
+    <tr><td>셀렉트 σ</td><td>조건에 맞는 행 고르기</td><td><code>WHERE</code></td></tr>
+    <tr><td>프로젝트 π</td><td>원하는 열만 고르기</td><td><code>SELECT 칸1, 칸2</code></td></tr>
+    <tr><td>조인 ⋈</td><td>공통 칸의 값이 같은 행끼리 두 표 잇기 (교재: 자연 조인)<br>조건을 <code>=</code>로 쓰면 동일 조인, <code>&gt;</code>·<code>&lt;</code> 등으로 넓히면 세타 조인</td><td><code>JOIN … ON</code></td></tr>
+    <tr><td>외부 조인</td><td>짝이 없는 행도 남기기</td><td><code>LEFT / RIGHT JOIN</code></td></tr>
+    <tr><td>세미 조인 ⋉</td><td>짝이 있는 왼쪽 행만 (오른쪽 칸은 안 가져옴)</td><td><code>WHERE EXISTS (…)</code></td></tr>
+    <tr><td>디비전 ÷</td><td>“<b>모든</b> ~을 가진” 행 찾기 (예: 모든 과목을 들은 학생)</td><td>SQL에 바로 대응하는 명령은 없어 조합해서 씀</td></tr>
+  </table>
+  <div class="box tip"><b class="t">연산 결과도 표</b>관계 대수의 모든 연산은 결과가 다시 <b>표</b>예요(폐쇄 특성). 그래서 SQL에서도 결과를 다시 FROM에 넣거나(서브쿼리), 다른 표와 JOIN할 수 있어요.</div>
+</section>
+
+<section id="s20">
+  <h3><span class="num">20</span>SQL의 특징 · AI 프롬프트와 닮은 언어</h3>
+  <div class="one">SQL은 <b>“무엇을 원하는지”만 말하면</b> 방법은 DBMS가 알아서 찾는 언어예요(비절차적 언어). 생성형 AI에게 프롬프트로 원하는 결과를 설명하는 것과 닮았어요.</div>
+  <div class="grid2">
+    <div class="card"><h5>🧮 관계 대수 · 절차적</h5><p>“① 회원 표에서 ② gold인 행을 고르고 ③ 이름 열만 남겨라” → <b>방법을 순서대로</b></p></div>
+    <div class="card"><h5>💬 SQL · 비절차적</h5><p><code>SELECT 이름 FROM 회원 WHERE 등급 = 'gold';</code> → <b>원하는 결과만</b>. 어떻게 찾을지는 DBMS가 결정</p></div>
+  </div>
+  <h4>SQL의 장점</h4>
+  <div class="grid4">
+    <div class="card"><h5>📖 쉬운 문법</h5><p>영어 문장과 비슷</p></div>
+    <div class="card"><h5>🌐 표준 언어</h5><p>MySQL·Oracle 등 대부분 공통</p></div>
+    <div class="card"><h5>🧰 다재다능</h5><p>정의·조작·권한까지</p></div>
+    <div class="card"><h5>🐍 어디서나</h5><p>Python, R, BI 도구, AI 도구에서도</p></div>
+  </div>
+  <div class="box note"><b class="t">MySQL에서 쓸 때 기억할 것</b>문장 끝에 세미콜론 <code>;</code> · 주석은 <code>-- </code>(하이픈 2개 + 공백) · 명령어(SELECT 등)와 <b>칸(컬럼) 이름</b>은 대소문자를 구분하지 않지만, <b>테이블·DB 이름은 운영체제에 따라 구분</b>될 수 있어요(Linux 서버에서는 구분). 교재에는 필드 이름도 구분한다고 되어 있지만, MySQL에서 칸 이름은 구분하지 않아요.</div>
+  <div class="box ai"><b class="t">🤖 Text-to-SQL</b>요즘은 “지난달 가장 많이 팔린 상품 5개 보여 줘” 같은 <b>말을 AI가 SQL로 바꿔 주는</b> 기술(Text-to-SQL)이 많이 쓰여요. 그래도 AI가 만든 SQL이 맞는지 확인하려면 <b>우리가 SQL을 읽을 줄 알아야</b> 해요. 이것이 생성형 AI반에서도 SQL을 배우는 이유예요.</div>
+</section>
+
+<!-- ================= 마무리 ================= -->
+<div class="part"><span>마무리</span><h2>정리하기</h2></div>
+
+<section id="s21">
+  <h3><span class="num">21</span>한 장 요약</h3>
+  <table>
+    <tr><th style="width:24%">개념</th><th>한 줄 정리</th></tr>
+    <tr><td><b>데이터 → 정보 → 지식 → 지혜</b></td><td>날것의 기록에 의미를 붙일수록 가치가 올라간다</td></tr>
+    <tr><td><b>정형 · 반정형 · 비정형</b></td><td>표 · JSON · 글과 사진. 생성형 AI는 비정형을 잘 다룬다</td></tr>
+    <tr><td><b>데이터베이스</b></td><td>여러 사람이 함께 쓰려고 체계적으로 모아 둔 데이터</td></tr>
+    <tr><td><b>DBMS</b></td><td>DB 관리인 프로그램 (MySQL, Oracle, MongoDB …)</td></tr>
+    <tr><td><b>SQL 4분류</b></td><td>DDL 구조 · DML 데이터 · DCL 권한 · TCL 확정/되돌리기</td></tr>
+    <tr><td><b>관계형 DB</b></td><td>표 + SQL. 정확해야 하는 데이터의 주인공</td></tr>
+    <tr><td><b>NoSQL</b></td><td>문서(MongoDB) · 키-값(Redis) · 컬럼(Cassandra) · 그래프(Neo4j)</td></tr>
+    <tr><td><b>벡터 DB</b></td><td>뜻을 좌표로 저장해 비슷한 것을 찾음 (Chroma, pgvector …)</td></tr>
+    <tr><td><b>RAG</b></td><td>AI가 답하기 전에 우리 데이터를 먼저 찾아보는 오픈북 방식</td></tr>
+    <tr><td><b>ER 모델</b></td><td>개체(□) · 속성(○) · 관계(◇) · 1:1, 1:N, N:M</td></tr>
+    <tr><td><b>키</b></td><td>슈퍼키 ⊃ 후보키 ⊃ 기본키 + 대체키 · 외래키는 다른 표의 기본키를 가리킴</td></tr>
+    <tr><td><b>무결성</b></td><td>개체 무결성(기본키 빈칸·중복 금지) · 참조 무결성(없는 값 참조 금지)</td></tr>
+    <tr><td><b>관계 대수</b></td><td>셀렉트=WHERE · 프로젝트=SELECT 칸 · 조인=JOIN · 합/교/차=UNION/INTERSECT/EXCEPT</td></tr>
+  </table>
+</section>
+
+<section id="s22" class="quiz">
+  <h3><span class="num">22</span>확인 퀴즈</h3>
+  <p>답을 떠올린 뒤 눌러서 확인하세요.</p>
+  <details><summary>Q1. 고객 상담 녹음 파일, 쇼핑몰 주문 표, 앱에서 받은 JSON 데이터를 정형·반정형·비정형으로 나눠 보세요.</summary><p>주문 표 = <b>정형</b>, JSON = <b>반정형</b>, 녹음 파일 = <b>비정형</b></p></details>
+  <details><summary>Q2. 부서마다 고객 엑셀 파일을 따로 관리할 때 생기는 문제 두 가지는?</summary><p>같은 고객 정보가 여러 파일에 <b>중복</b>되어 서로 달라질 수 있고(불일치), 여러 명이 <b>동시에</b> 쓰거나 <b>보안·복구</b>를 관리하기 어려워요.</p></details>
+  <details><summary>Q3. “여름에 먹기 좋은 과일”로 검색했을 때 “수박이 시원해요” 리뷰를 찾으려면 어떤 DB가 어울릴까요?</summary><p><b>벡터 DB</b>(예: Chroma). 글자가 아니라 <b>뜻</b>이 비슷한 것을 찾기 때문이에요. MySQL의 LIKE는 같은 글자가 있어야 찾을 수 있어요.</p></details>
+  <details><summary>Q4. RAG를 쓰는 챗봇에서 MySQL과 벡터 DB는 각각 무엇을 맡을까요?</summary><p><b>MySQL</b>: 주문·배송처럼 정확한 데이터 · <b>벡터 DB</b>: FAQ·매뉴얼처럼 뜻으로 찾아야 하는 문서</p></details>
+  <details><summary>Q5. 학생과 과목의 관계는 1:1, 1:N, N:M 중 무엇이고, 표로 만들 때 무엇이 필요할까요?</summary><p><b>N:M</b>. 학생 표와 과목 표 사이에 <b>연결표</b>(수강 표: 학번, 과목번호)를 둬요. Step 3의 film_actor와 같은 구조예요.</p></details>
+  <details><summary>Q6. 회원 표에서 아이디와 이메일이 모두 겹치지 않는다면, 후보키·기본키·대체키는?</summary><p>후보키 = 아이디, 이메일 · 기본키 = 대표로 고른 하나(보통 아이디) · 대체키 = 나머지(이메일)</p></details>
+  <details><summary>Q7. 관계 대수의 셀렉트(σ)와 프로젝트(π)는 SQL의 어디에 해당할까요?</summary><p>셀렉트 = <b>WHERE</b>(행 고르기) · 프로젝트 = <b>SELECT 칸 목록</b>(열 고르기). 이름이 헷갈리니 조심! SQL의 SELECT는 프로젝트예요.</p></details>
+</section>
+
+<p class="src"><b>참고:</b> 개념 부분은 수업 교재 「MySQL 데이터베이스」(38~139쪽)를 쉽게 풀어 쓴 것입니다. 벡터 DB 관련 내용은 다음을 참고했습니다 · <a href="https://dev.mysql.com/doc/refman/9.0/en/mysql-nutshell.html">MySQL 9.0 What's New (VECTOR 타입)</a> · <a href="https://docs.oracle.com/cd/E17952_01/mysql-9.6-en/vector-functions.html">MySQL 9.6 Vector Functions (DISTANCE 제공 범위)</a> · <a href="https://en.wikipedia.org/wiki/Chroma_(vector_database)">Chroma (Wikipedia)</a> · <a href="https://www.oracle.com/database/vector-database/chromadb/">What Is Chroma? (Oracle)</a> · <a href="https://www.theregister.com/2023/07/11/vector_databases/">The Register · 벡터 DB와 pgvector</a></p>
+
+<nav class="site-pager" aria-label="이전 다음 문서"><a class="prev" href="index.html"><small>← 처음으로</small><b>전체 목차</b></a><a class="next" href="step1-crud.html"><small>다음 →</small><b>Step 1 · 수박 리뷰로 배우는 DB & CRUD</b></a></nav>
+<footer>MySQL Step 0 · 데이터베이스 큰 그림 · 다음: <a href="step1-crud.html">Step 1 수박 리뷰로 배우는 DB &amp; CRUD</a></footer>
+</main>
+</div>
+<script>
+(function(){
+  var nav=document.querySelector('nav.toc');var links=[].slice.call(nav.querySelectorAll('a[href^="#"]'));
+  var secs=links.map(function(a){return document.querySelector(a.getAttribute('href'));});
+  var bar=document.getElementById('progressBar');var cur=-1;
+  function up(){var off=innerHeight*.3,idx=0;for(var i=0;i<secs.length;i++){if(secs[i]&&secs[i].getBoundingClientRect().top-off<=0)idx=i;}
+    var max=document.documentElement.scrollHeight-innerHeight;if(max>0&&scrollY>=max-4)idx=secs.length-1;
+    bar.style.width=(max>0?Math.min(100,scrollY/max*100):0)+'%';if(idx===cur)return;cur=idx;
+    links.forEach(function(a,i){a.classList.toggle('active',i===idx);a.classList.toggle('done',i<idx);});
+    var a=links[idx];if(nav.scrollHeight>nav.clientHeight){var t=a.offsetTop,b=t+a.offsetHeight;if(t<nav.scrollTop+60)nav.scrollTop=t-60;else if(b>nav.scrollTop+nav.clientHeight-60)nav.scrollTop=b-nav.clientHeight+60;}}
+  var tk=false;addEventListener('scroll',function(){if(!tk){tk=true;requestAnimationFrame(function(){tk=false;up();});}},{passive:true});
+  addEventListener('resize',up);up();
+})();
+</script>
+</body>
+</html>

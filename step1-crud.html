@@ -1,0 +1,759 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>MySQL Step 1 · 수박 상품 리뷰로 배우는 DB와 CRUD</title>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/pretendard@1.3.9/dist/web/static/pretendard.min.css">
+<style>
+  :root{
+    --bg:#f7f8f5; --paper:#ffffff; --ink:#1d2420; --muted:#4f5566; --line:#e2e6e1;
+    --green:#1f7a4d; --green-soft:#e6f3ec; --red:#b3261e; --red-soft:#fdecea;
+    --amber:#8a5a00; --amber-soft:#fdf4e3; --blue:#2b6cb0; --blue-soft:#e8f1fb;
+    --code-bg:#1e2422; --code-ink:#e8ece9;
+  }
+  *{box-sizing:border-box;-webkit-print-color-adjust:exact;print-color-adjust:exact}
+  html{scroll-behavior:smooth}
+  body{margin:0;font-family:Pretendard,-apple-system,"Apple SD Gothic Neo","Malgun Gothic",sans-serif;
+       background:var(--bg);color:var(--ink);line-height:1.75;font-size:16px}
+  .layout{display:grid;grid-template-columns:260px 1fr;min-height:100vh}
+  nav.toc{position:sticky;top:0;height:100vh;overflow-y:auto;background:var(--paper);
+          border-right:1px solid var(--line);padding:28px 20px}
+  nav.toc .brand{font-weight:800;font-size:18px;margin-bottom:4px}
+  nav.toc .sub{color:var(--muted);font-size:13px;margin-bottom:20px}
+  nav.toc a{display:block;color:var(--ink);text-decoration:none;padding:6px 10px;border-radius:8px;font-size:14px}
+  nav.toc a:hover{background:var(--green-soft);color:var(--green)}
+  nav.toc a{border-left:3px solid transparent;transition:background .15s,color .15s,border-color .15s}
+  nav.toc a.active{background:var(--green);color:#fff;font-weight:700;border-left-color:#0f4d2f}
+  nav.toc a.active:hover{background:var(--green);color:#fff}
+  nav.toc a.done{color:var(--muted)}
+  nav.toc a.done::after{content:" ✓";color:var(--green);font-size:12px}
+  .progress{height:6px;background:var(--line);border-radius:99px;overflow:hidden;margin:0 10px 16px}
+  .progress span{display:block;height:100%;width:0;background:var(--green);transition:width .1s}
+  section{scroll-margin-top:20px}
+  nav.toc .grp{font-size:12px;font-weight:700;color:var(--muted);margin:18px 10px 4px;letter-spacing:.04em}
+  main{max-width:900px;padding:48px 48px 120px}
+  header.hero{background-color:#1f7a4d;background-image:linear-gradient(135deg,#1f7a4d 0%,#2f9e64 55%,#b3261e 140%);color:#fff;
+              border-radius:20px;padding:40px 40px 36px;margin-bottom:40px}
+  header.hero .tag{display:inline-block;background:rgba(255,255,255,.18);padding:4px 12px;border-radius:999px;font-size:13px;font-weight:600}
+  header.hero h1{margin:14px 0 8px;font-size:32px;line-height:1.35}
+  header.hero p{margin:0;opacity:.92}
+  section{background:var(--paper);border:1px solid var(--line);border-radius:16px;padding:32px 36px;margin-bottom:28px}
+  h2{font-size:24px;margin:0 0 6px;display:flex;align-items:center;gap:10px}
+  h2 .num{background:var(--green);color:#fff;border-radius:8px;font-size:14px;padding:2px 10px}
+  h3{font-size:18px;margin:28px 0 8px}
+  .lead{color:var(--muted);margin-top:0}
+  table{border-collapse:collapse;width:100%;margin:14px 0;font-size:14.5px}
+  th,td{border:1px solid var(--line);padding:9px 12px;text-align:left;vertical-align:top}
+  th{background:#f1f4f1;font-weight:700}
+  td code,p code,li code{background:#eef1ee;padding:1px 6px;border-radius:5px;font-size:.92em}
+  .result th{background:#e9f0ec}
+  .result td.hl{background:#fff6d6;font-weight:600}
+  .result tr.del td{background:var(--red-soft);text-decoration:line-through;color:#9a3b35}
+  .result tr.new td{background:var(--green-soft)}
+  .codebox{position:relative;margin:14px 0}
+  pre{background:var(--code-bg);color:var(--code-ink);padding:18px 20px;border-radius:12px;overflow-x:auto;
+      font-family:"JetBrains Mono",Consolas,"D2Coding",monospace;font-size:14px;line-height:1.65;margin:0}
+  pre .c{color:#7f948a} pre .k{color:#7fd1a3;font-weight:600} pre .s{color:#f3c47a} pre .n{color:#9cc8f5}
+  .copy{position:absolute;top:10px;right:10px;background:rgba(255,255,255,.12);color:#fff;border:0;border-radius:6px;
+        padding:4px 10px;font-size:12px;cursor:pointer;font-family:inherit}
+  .copy:hover{background:rgba(255,255,255,.25)}
+  .box{border-radius:12px;padding:14px 18px;margin:16px 0;border-left:5px solid}
+  .box.tip{background:var(--green-soft);border-color:var(--green)}
+  .box.warn{background:var(--red-soft);border-color:var(--red)}
+  .box.note{background:var(--amber-soft);border-color:var(--amber)}
+  .box.ai{background:var(--blue-soft);border-color:var(--blue)}
+  .box b.t{display:block;margin-bottom:4px}
+  .grid2{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+  .card{border:1px solid var(--line);border-radius:12px;padding:16px 18px;background:#fbfcfb}
+  .card h4{margin:0 0 6px;font-size:16px}
+  /* 계층 다이어그램 */
+  .tree{display:flex;flex-direction:column;gap:10px;margin:18px 0}
+  .tier{border:2px solid var(--green);border-radius:14px;padding:12px 16px;background:#fff}
+  .tier .lbl{font-weight:800;color:var(--green);font-size:14px}
+  .tier .inner{display:flex;gap:10px;flex-wrap:wrap;margin-top:8px}
+  .tier.t2{border-color:#2f9e64;background:var(--green-soft)}
+  .tier.t3{border-color:var(--amber);background:var(--amber-soft)}
+  .pill{background:#fff;border:1px solid var(--line);border-radius:8px;padding:4px 10px;font-size:13px}
+  /* 리뷰 UI 목업 */
+  .shop{border:1px solid var(--line);border-radius:14px;overflow:hidden;margin:16px 0}
+  .shop .top{display:flex;gap:16px;padding:16px;background:#fff}
+  .shop .img{width:96px;height:96px;border-radius:12px;background:radial-gradient(circle at 50% 50%,#b3261e 0 38%,#f5f5dc 39% 43%,#2f9e64 44% 100%);flex-shrink:0}
+  .shop .pname{font-weight:700}
+  .shop .price{color:var(--red);font-weight:800;font-size:18px}
+  .review{border-top:1px solid var(--line);padding:12px 16px;background:#fbfcfb;display:flex;justify-content:space-between;gap:12px}
+  .review .who{font-size:13px;color:var(--muted)}
+  .review .acts span{font-size:12px;border:1px solid var(--line);border-radius:6px;padding:2px 8px;margin-left:4px;background:#fff}
+  .crudmap td:first-child{font-weight:800;font-size:18px;text-align:center;width:60px}
+  .C{color:var(--green)} .R{color:var(--blue)} .U{color:var(--amber)} .D{color:var(--red)}
+  details{border:1px solid var(--line);border-radius:10px;padding:10px 14px;margin:10px 0;background:#fbfcfb}
+  details summary{cursor:pointer;font-weight:700}
+  .flow{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin:14px 0}
+  .flow .st{background:var(--green-soft);border:1px solid #bfe0cd;border-radius:10px;padding:8px 12px;font-weight:700;font-size:14px}
+  .flow .ar{color:var(--muted)}
+  .check li{list-style:none;margin-left:-20px}
+  .check li::before{content:"☐ ";color:var(--green);font-weight:800}
+  footer{color:var(--muted);text-align:center;font-size:13px;margin-top:40px}
+  @media (max-width:900px){.layout{grid-template-columns:minmax(0,1fr)}main{min-width:0}table{display:block;overflow-x:auto}nav.toc{position:static;height:auto}main{padding:24px 16px 80px}section{padding:24px 20px}.grid2{grid-template-columns:1fr}}
+  @media print{nav.toc,.copy{display:none}.layout{display:block}section{break-inside:avoid-page}}
+</style>
+<style id="sitenav-css">
+.site-home{position:fixed;right:18px;bottom:18px;z-index:50;background:#1d2130;color:#fff;text-decoration:none;border-radius:999px;padding:9px 16px;font-size:14px;font-weight:700;box-shadow:0 4px 14px rgba(0,0,0,.25);font-family:Pretendard,"Malgun Gothic",sans-serif}
+.site-home:hover{background:#000}
+.site-pager{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin:28px 0 8px;font-family:Pretendard,"Malgun Gothic",sans-serif}
+.site-pager a{display:block;border:1px solid #d9dde6;background:#fff;border-radius:14px;padding:12px 16px;text-decoration:none;color:#1d2130}
+.site-pager a:hover{border-color:#1d2130}
+.site-pager small{display:block;color:#4f5566;font-size:12.5px}
+.site-pager b{font-size:15px}
+.site-pager .next{text-align:right;grid-column:2}
+.toc-home{display:block;margin:0 0 10px;font-size:13px;font-weight:700;text-decoration:none;color:#4f5566}
+.toc-home:hover{text-decoration:underline}
+@media print{.site-home,.site-pager,.toc-home{display:none}}
+</style>
+<style id="dl-css">
+.dl-bar{display:flex;flex-wrap:wrap;align-items:center;gap:8px;background:#fff;border:1px dashed #9aa3b8;border-radius:14px;padding:12px 16px;margin:0 0 24px;font-family:Pretendard,"Malgun Gothic",sans-serif;font-size:14px}
+.dl-bar b{margin-right:4px}
+.dl-bar a{display:inline-flex;align-items:center;gap:6px;background:#1d2130;color:#fff;text-decoration:none;border-radius:999px;padding:5px 14px;font-weight:700;font-size:13.5px}
+.dl-bar a:hover{background:#000}
+.dl-bar small{color:#4f5566;flex-basis:100%}
+@media print{.dl-bar{display:none}}
+</style>
+</head>
+<body>
+<a class="site-home" href="index.html" title="전체 목차">🏠 전체 목차</a>
+<div class="layout">
+
+<nav class="toc">
+  <a class="toc-home" href="index.html">← 전체 목차</a>
+  <div class="brand">🍉 MySQL Step 1</div>
+  <div class="sub">수박 상품 리뷰로 배우는 DB &amp; CRUD</div>
+  <div class="progress" aria-hidden="true"><span id="progressBar"></span></div>
+  <div class="grp">개념</div>
+  <a href="#s0">0. 오늘의 시나리오</a>
+  <a href="#s1">1. 데이터베이스란?</a>
+  <a href="#s2">2. DBMS · RDBMS · MySQL</a>
+  <a href="#s3">3. 테이블 · 행 · 열 · 기본키</a>
+  <a href="#s4">4. SQL과 명령어 분류</a>
+  <a href="#s5">5. CRUD란?</a>
+  <div class="grp">실습</div>
+  <a href="#s6">6. 스키마(DB) 만들기</a>
+  <a href="#s7">7. 리뷰 테이블 만들기</a>
+  <a href="#s8">8. C · 리뷰 작성 (INSERT)</a>
+  <a href="#s9">9. R · 리뷰 조회 (SELECT)</a>
+  <a href="#s10">10. U · 리뷰 수정 (UPDATE)</a>
+  <a href="#s11">11. D · 리뷰 삭제 (DELETE)</a>
+  <a href="#s12">12. 정리하기 (DROP)</a>
+  <div class="grp">마무리</div>
+  <a href="#s13">13. AI와 함께 SQL 쓰기</a>
+  <a href="#s14">14. 연습 문제</a>
+  <a href="#s15">15. 체크리스트 · 다음 단계</a>
+</nav>
+
+<main>
+
+<header class="hero">
+  <span class="tag">MySQL · Step 1</span>
+  <h1>수박 상품에 리뷰를 달아 보며<br>데이터베이스와 CRUD 익히기</h1>
+  <p>쇼핑몰에서 매일 하는 “리뷰 쓰기 · 보기 · 고치기 · 지우기”가 데이터베이스 안에서는 어떤 SQL 문장으로 바뀌는지 직접 실행해 봅니다.</p>
+</header>
+<div class="dl-bar"><b>📥 이 단계 소스 받기</b><a href="src/watermelon.sql" download>⬇ watermelon.sql</a><small>Workbench에서 <b>File → Open SQL Script</b>로 열고, 수업 순서대로 한 줄씩 <code>Ctrl + Enter</code>로 실행하세요.</small></div>
+
+
+
+
+
+<!-- 0 -->
+<section id="s0">
+  <h2><span class="num">0</span>오늘의 시나리오</h2>
+  <p class="lead">우리는 쿠팡이나 G마켓 같은 오픈마켓의 개발자입니다. 오늘 맡은 일은 <b>수박 상품 페이지의 리뷰(댓글) 기능</b>을 데이터베이스로 만드는 것입니다.</p>
+
+  <div class="shop">
+    <div class="top">
+      <div class="img" aria-hidden="true"></div>
+      <div>
+        <div class="pname">[산지직송] 고창 꿀수박 8kg 내외</div>
+        <div class="price">24,900원</div>
+        <div style="font-size:13px;color:var(--muted)">리뷰 5개</div>
+      </div>
+    </div>
+    <div class="review"><div><b>수박</b> · 수박이 신선해요<div class="who">공룡 · 2026-12-20</div></div><div class="acts"><span>수정</span><span>삭제</span></div></div>
+    <div class="review"><div><b>파손</b> · 수박이 깨져서 왔어요<div class="who">토끼 · 2026-12-20</div></div><div class="acts"><span>수정</span><span>삭제</span></div></div>
+  </div>
+
+  <p>화면에 보이는 리뷰 한 줄 한 줄은 사실 <b>데이터베이스의 테이블에 저장된 한 행(row)</b>입니다. 사용자가 버튼을 누를 때마다 서버는 아래와 같은 SQL을 실행합니다.</p>
+  <table class="crudmap">
+    <tr><th>CRUD</th><th>쇼핑몰에서 하는 행동</th><th>실행되는 SQL</th></tr>
+    <tr><td class="C">C</td><td>리뷰 작성 버튼 클릭</td><td><code>INSERT</code></td></tr>
+    <tr><td class="R">R</td><td>상품 페이지에서 리뷰 목록 보기, 검색하기</td><td><code>SELECT</code></td></tr>
+    <tr><td class="U">U</td><td>내가 쓴 리뷰 수정하기</td><td><code>UPDATE</code></td></tr>
+    <tr><td class="D">D</td><td>내가 쓴 리뷰 삭제하기</td><td><code>DELETE</code></td></tr>
+  </table>
+  <div class="flow"><span class="st">① DB 만들기</span><span class="ar">→</span><span class="st">② 리뷰 테이블 만들기</span><span class="ar">→</span><span class="st">③ 작성 C</span><span class="ar">→</span><span class="st">④ 조회 R</span><span class="ar">→</span><span class="st">⑤ 수정 U</span><span class="ar">→</span><span class="st">⑥ 삭제 D</span></div>
+  <div class="box note"><b class="t">실습 환경</b>MySQL 8.x + MySQL Workbench 기준입니다. Workbench에서는 실행할 줄에 커서를 두고 <code>Ctrl + Enter</code>(Mac: <code>Cmd + Enter</code>)를 누르면 그 한 문장만 실행됩니다.</div>
+</section>
+
+<!-- 1 -->
+<section id="s1">
+  <h2><span class="num">1</span>데이터베이스(Database)란?</h2>
+  <p class="lead">한 줄 정의: <b>여러 사람이 함께 쓰기 위해, 정해진 구조로 모아 둔 데이터의 집합</b></p>
+  <p>리뷰를 엑셀 파일이나 메모장에 저장해도 될까요? 사용자가 몇 명일 때는 괜찮지만, 쇼핑몰처럼 수백만 명이 동시에 리뷰를 쓰고 읽으면 곧 문제가 생깁니다.</p>
+  <div class="grid2">
+    <div class="card"><h4>📄 파일에 저장하면</h4>
+      <ul>
+        <li>두 사람이 동시에 저장하면 한쪽 내용이 사라질 수 있음</li>
+        <li>“토끼가 쓴 리뷰만” 찾으려면 파일 전체를 읽어야 함</li>
+        <li>같은 데이터가 여러 파일에 중복되어 서로 어긋남</li>
+        <li>누가 읽고 고칠 수 있는지 통제하기 어려움</li>
+      </ul></div>
+    <div class="card"><h4>🗄️ 데이터베이스에 저장하면</h4>
+      <ul>
+        <li>동시에 접근해도 데이터가 안전하게 관리됨</li>
+        <li>SQL 한 줄로 원하는 데이터만 빠르게 검색</li>
+        <li>한 곳에서 관리하므로 중복과 불일치가 줄어듦</li>
+        <li>사용자별 권한 설정, 백업, 복구가 가능</li>
+      </ul></div>
+  </div>
+</section>
+
+<!-- 2 -->
+<section id="s2">
+  <h2><span class="num">2</span>DBMS · RDBMS · MySQL</h2>
+  <table>
+    <tr><th>용어</th><th>뜻</th><th>비유</th></tr>
+    <tr><td><b>DB</b> (Database)</td><td>저장된 데이터 그 자체</td><td>창고 안의 물건</td></tr>
+    <tr><td><b>DBMS</b> (DB Management System)</td><td>DB를 만들고, 저장하고, 꺼내 주는 프로그램</td><td>창고 관리인</td></tr>
+    <tr><td><b>RDBMS</b> (Relational DBMS)</td><td>데이터를 <b>표(테이블)</b> 형태로 관리하는 DBMS</td><td>칸이 정해진 선반을 쓰는 관리인</td></tr>
+    <tr><td><b>SQL</b></td><td>DBMS에게 일을 시키는 언어</td><td>관리인에게 하는 주문서</td></tr>
+  </table>
+  <p>대표적인 RDBMS로 <b>MySQL</b>, MariaDB, PostgreSQL, Oracle, MS SQL Server가 있습니다. 우리는 무료이면서 웹 서비스에서 가장 널리 쓰이는 MySQL을 사용합니다. 여기서 배우는 SQL은 다른 RDBMS에서도 대부분 그대로 쓸 수 있습니다.</p>
+  <div class="box tip"><b class="t">참고: NoSQL</b>MongoDB, Redis처럼 표가 아닌 형식(문서, 키-값 등)으로 저장하는 DB도 있습니다. 주문·결제·회원처럼 구조가 분명한 데이터는 RDBMS가 주로 맡습니다.</div>
+</section>
+
+<!-- 3 -->
+<section id="s3">
+  <h2><span class="num">3</span>테이블 · 행 · 열 · 기본키</h2>
+  <p class="lead">MySQL 안의 구조는 <b>서버 ⊃ 데이터베이스(스키마) ⊃ 테이블 ⊃ 행/열</b> 순서로 들어 있습니다.</p>
+  <div class="tree">
+    <div class="tier"><span class="lbl">MySQL 서버</span>
+      <div class="inner"><span class="pill">watermelon</span><span class="pill">shop_member</span><span class="pill">…</span></div>
+      <div class="tier t2" style="margin-top:10px"><span class="lbl">데이터베이스(스키마): watermelon</span>
+        <div class="inner"><span class="pill">board (리뷰)</span><span class="pill">product (상품)</span><span class="pill">order (주문)</span></div>
+        <div class="tier t3" style="margin-top:10px"><span class="lbl" style="color:var(--amber)">테이블: board</span>
+          <div class="inner"><span class="pill">열 = BOARD_ID, BOARD_TITLE, …</span><span class="pill">행 = 리뷰 1건</span></div>
+        </div>
+      </div>
+    </div>
+  </div>
+  <div class="box note"><b class="t">MySQL에서 “스키마 = 데이터베이스”</b>Workbench 왼쪽 패널에 <b>SCHEMAS</b>라고 보이는 것이 바로 데이터베이스입니다. MySQL에서는 <code>CREATE SCHEMA</code>와 <code>CREATE DATABASE</code>가 같은 명령입니다.</div>
+
+  <h3>테이블을 엑셀 표처럼 보기</h3>
+  <table class="result">
+    <tr><th>BOARD_ID 🔑</th><th>BOARD_TITLE</th><th>BOARD_CONTENT</th><th>REGISTER_ID</th></tr>
+    <tr><td>1</td><td>수박</td><td>수박이 신선해요</td><td>공룡</td></tr>
+    <tr><td>2</td><td>수박2</td><td>수박이 신선해요</td><td>공룡</td></tr>
+  </table>
+  <table>
+    <tr><th>용어</th><th>다른 이름</th><th>설명</th></tr>
+    <tr><td><b>열</b> (Column)</td><td>컬럼, 필드, 속성</td><td>세로 한 줄. 데이터의 <b>항목</b> (제목, 내용, 작성자…)</td></tr>
+    <tr><td><b>행</b> (Row)</td><td>로우, 레코드, 튜플</td><td>가로 한 줄. <b>리뷰 1건</b></td></tr>
+    <tr><td><b>기본키</b> (Primary Key)</td><td>PK</td><td>행 하나를 콕 집어 구별하는 값. <b>중복 불가, 비어 있을 수 없음</b></td></tr>
+  </table>
+  <div class="box tip"><b class="t">왜 기본키가 필요할까?</b>“공룡”이 리뷰를 2개 썼다면 작성자 이름만으로는 어떤 리뷰를 수정할지 알 수 없습니다. 리뷰마다 고유 번호(<code>BOARD_ID</code>)를 붙여 두면 “3번 리뷰를 수정해”라고 정확히 지정할 수 있습니다.</div>
+</section>
+
+<!-- 4 -->
+<section id="s4">
+  <h2><span class="num">4</span>SQL과 명령어 분류</h2>
+  <p class="lead"><b>SQL</b>(Structured Query Language)은 데이터베이스에 일을 시키는 표준 언어입니다. 하는 일에 따라 크게 네 가지로 나눕니다.</p>
+  <table>
+    <tr><th>분류</th><th>하는 일</th><th>명령어</th><th>오늘 사용</th></tr>
+    <tr><td><b>DDL</b> 정의어</td><td>DB·테이블의 <b>구조</b>를 만들고 바꾸고 지움</td><td>CREATE, ALTER, DROP, RENAME, TRUNCATE</td><td>✅</td></tr>
+    <tr><td><b>DML</b> 조작어</td><td>테이블 안의 <b>데이터</b>를 넣고 읽고 고치고 지움</td><td>INSERT, SELECT, UPDATE, DELETE</td><td>✅ (CRUD)</td></tr>
+    <tr><td><b>DCL</b> 제어어</td><td>사용자 권한 관리</td><td>GRANT, REVOKE</td><td>—</td></tr>
+    <tr><td><b>TCL</b> 트랜잭션 제어어</td><td>작업을 확정하거나 되돌림</td><td>COMMIT, ROLLBACK</td><td>맛보기</td></tr>
+  </table>
+  <h3>SQL 작성 규칙</h3>
+  <ul>
+    <li>문장 끝에는 <b>세미콜론 <code>;</code></b>을 붙입니다.</li>
+    <li>키워드(<code>SELECT</code>, <code>FROM</code>)는 대소문자를 구분하지 않지만, 보기 좋게 <b>대문자</b>로 씁니다.</li>
+    <li>문자열은 <b>작은따옴표</b>로 감쌉니다: <code>'수박'</code></li>
+    <li>주석은 <code>-- </code>(하이픈 두 개 + <b>공백</b>)로 시작합니다.</li>
+  </ul>
+  <div class="box warn"><b class="t">주의: 테이블 이름 대소문자</b>Windows의 MySQL은 <code>board</code>와 <code>BOARD</code>를 같게 보지만, <b>Linux 서버</b>(실제 배포 환경)에서는 다른 테이블로 봅니다. 그래서 이 교안에서는 테이블 이름을 항상 소문자 <code>board</code>로 통일합니다.</div>
+</section>
+
+<!-- 5 -->
+<section id="s5">
+  <h2><span class="num">5</span>CRUD란?</h2>
+  <p class="lead">거의 모든 서비스의 기능은 결국 데이터를 <b>C</b>reate(생성) · <b>R</b>ead(조회) · <b>U</b>pdate(수정) · <b>D</b>elete(삭제)하는 네 가지 동작으로 이루어집니다.</p>
+  <table class="crudmap">
+    <tr><th></th><th>의미</th><th>SQL</th><th>웹(REST API)에서는</th></tr>
+    <tr><td class="C">C</td><td>생성</td><td><code>INSERT INTO</code></td><td><code>POST /reviews</code></td></tr>
+    <tr><td class="R">R</td><td>조회</td><td><code>SELECT … FROM</code></td><td><code>GET /reviews</code></td></tr>
+    <tr><td class="U">U</td><td>수정</td><td><code>UPDATE … SET</code></td><td><code>PUT/PATCH /reviews/3</code></td></tr>
+    <tr><td class="D">D</td><td>삭제</td><td><code>DELETE FROM</code></td><td><code>DELETE /reviews/3</code></td></tr>
+  </table>
+  <p>나중에 백엔드(Node.js, Spring 등)를 만들 때도 API 하나하나가 결국 이 네 가지 SQL 중 하나를 실행하는 것입니다. 오늘 배운 내용이 그대로 이어집니다.</p>
+</section>
+
+<!-- 6 -->
+<section id="s6">
+  <h2><span class="num">6</span>실습 ① 스키마(데이터베이스) 만들기</h2>
+  <p class="lead">리뷰 데이터를 담을 <code>watermelon</code> 데이터베이스를 만듭니다.</p>
+  <div class="codebox"><button class="copy">복사</button><pre><span class="c">-- 수박 DB 스키마를 만들어라</span>
+<span class="c">-- utf8mb4 + utf8mb4_unicode_ci : 한글, 이모지(🍉)까지 저장 가능한 권장 설정</span>
+<span class="k">CREATE DATABASE</span> watermelon <span class="k">CHARACTER SET</span> utf8mb4 <span class="k">COLLATE</span> utf8mb4_unicode_ci;
+
+<span class="c">-- 데이터베이스 목록 확인</span>
+<span class="k">SHOW DATABASES</span>;
+
+<span class="c">-- 지금부터 수박 DB를 사용하겠다</span>
+<span class="k">USE</span> watermelon;</pre></div>
+  <table>
+    <tr><th>구문</th><th>설명</th></tr>
+    <tr><td><code>CHARACTER SET utf8mb4</code></td><td>문자를 저장하는 방식. <b>utf8mb4</b>는 한글과 이모지까지 모두 저장합니다. (그냥 <code>utf8</code>은 이모지가 깨질 수 있어요.)</td></tr>
+    <tr><td><code>COLLATE utf8mb4_unicode_ci</code></td><td>문자를 비교·정렬하는 규칙. <code>ci</code> = case insensitive, 영문 대소문자를 구분하지 않고 비교</td></tr>
+    <tr><td><code>USE</code></td><td>이후 명령을 어느 DB에서 실행할지 선택. 빠뜨리면 <code>No database selected</code> 오류가 납니다.</td></tr>
+  </table>
+  <div class="box note"><b class="t">이미 있는 DB를 또 만들면?</b><code>ERROR 1007: Can't create database 'watermelon'; database exists</code> 오류가 납니다. 이럴 땐 <code>CREATE DATABASE IF NOT EXISTS watermelon ...</code>처럼 쓰면 안전합니다.</div>
+
+  <h3>이름에 백틱(`)이 필요한 경우</h3>
+  <p>DB나 테이블 이름에 <b>공백</b>, <b>특수문자</b>, <b>SQL 예약어</b>가 들어가면 백틱(키보드 숫자 1 왼쪽 키)으로 감싸야 합니다.</p>
+  <div class="codebox"><button class="copy">복사</button><pre><span class="c">-- 공백이 포함된 이름</span>
+<span class="k">CREATE DATABASE</span> `my watermelon db`;
+<span class="k">DROP DATABASE</span> `my watermelon db`;   <span class="c">-- 확인했으면 바로 삭제 (지울 때도 백틱 필요)</span>
+
+<span class="c">-- 예약어(ORDER는 정렬 키워드)를 테이블 이름으로 쓰는 경우</span>
+<span class="c">-- 예) CREATE TABLE `order` ( ... );   ← 이후에도 항상 `order`로 써야 해서 불편!</span></pre></div>
+  <div class="box tip"><b class="t">실무 팁</b>백틱이 필요한 이름은 처음부터 피하는 것이 좋습니다. <code>order</code> 대신 <code>orders</code>, 공백 대신 밑줄 <code>my_watermelon_db</code>를 쓰세요.</div>
+</section>
+
+<!-- 7 -->
+<section id="s7">
+  <h2><span class="num">7</span>실습 ② 리뷰 테이블(board) 만들기</h2>
+  <p class="lead">리뷰 한 건에 어떤 정보가 필요할까요? 번호, 제목, 내용, 작성자, 작성일, 수정자, 수정일. 이 항목들이 곧 <b>열(컬럼)</b>이 됩니다.</p>
+  <div class="codebox"><button class="copy">복사</button><pre><span class="c">-- board 테이블이 이미 있다면 삭제 (처음부터 다시 실습할 때 편리)</span>
+<span class="k">DROP TABLE IF EXISTS</span> board;
+
+<span class="c">-- board(리뷰) 테이블 생성</span>
+<span class="k">CREATE TABLE</span> board (
+    BOARD_ID      <span class="n">INT</span> <span class="k">NOT NULL AUTO_INCREMENT PRIMARY KEY</span>, <span class="c">-- 리뷰 번호 (자동 증가)</span>
+    BOARD_TITLE   <span class="n">VARCHAR</span>(30),                               <span class="c">-- 리뷰 제목 (최대 30자)</span>
+    BOARD_CONTENT <span class="n">VARCHAR</span>(500),                              <span class="c">-- 리뷰 내용 (최대 500자)</span>
+    REGISTER_ID   <span class="n">VARCHAR</span>(20),                               <span class="c">-- 작성자 ID (최대 20자)</span>
+    REGISTER_DATE <span class="n">DATETIME</span> <span class="k">DEFAULT CURRENT_TIMESTAMP</span>,       <span class="c">-- 작성일 (기본값: 지금)</span>
+    UPDATER_ID    <span class="n">VARCHAR</span>(20),                               <span class="c">-- 수정자 ID</span>
+    UPDATER_DATE  <span class="n">DATETIME</span> <span class="k">DEFAULT CURRENT_TIMESTAMP</span>        <span class="c">-- 수정일 (기본값: 지금)</span>
+);</pre></div>
+
+  <h3>데이터 타입</h3>
+  <table>
+    <tr><th>타입</th><th>저장하는 값</th><th>board에서</th></tr>
+    <tr><td><code>INT</code></td><td>정수 (약 ±21억)</td><td>리뷰 번호</td></tr>
+    <tr><td><code>VARCHAR(n)</code></td><td>최대 n<b>글자</b>의 가변 길이 문자열. 실제 길이만큼만 공간 사용</td><td>제목, 내용, 작성자</td></tr>
+    <tr><td><code>DATETIME</code></td><td>날짜 + 시간 <code>2026-12-20 14:30:00</code></td><td>작성일, 수정일</td></tr>
+  </table>
+
+  <h3>제약조건 (규칙)</h3>
+  <table>
+    <tr><th>제약조건</th><th>의미</th></tr>
+    <tr><td><code>PRIMARY KEY</code></td><td>기본키. 중복 불가 + NULL 불가. 리뷰마다 고유 번호</td></tr>
+    <tr><td><code>NOT NULL</code></td><td>값을 반드시 넣어야 함 (비워 둘 수 없음)</td></tr>
+    <tr><td><code>AUTO_INCREMENT</code></td><td>값을 넣지 않으면 MySQL이 1, 2, 3… 자동으로 번호를 매김</td></tr>
+    <tr><td><code>DEFAULT 값</code></td><td>값을 넣지 않았을 때 들어갈 기본값. <code>CURRENT_TIMESTAMP</code> = 현재 시각</td></tr>
+  </table>
+
+  <h3>만든 테이블 구조 확인</h3>
+  <div class="codebox"><button class="copy">복사</button><pre><span class="k">SHOW COLUMNS FROM</span> board;   <span class="c">-- 컬럼 목록 조회</span>
+<span class="k">DESC</span> board;                <span class="c">-- 위와 같은 결과 (축약 문법, DESCRIBE의 줄임)</span>
+<span class="k">SHOW TABLES</span>;               <span class="c">-- 현재 DB의 테이블 목록</span></pre></div>
+  <table class="result">
+    <tr><th>Field</th><th>Type</th><th>Null</th><th>Key</th><th>Default</th><th>Extra</th></tr>
+    <tr><td>BOARD_ID</td><td>int</td><td>NO</td><td class="hl">PRI</td><td>NULL</td><td class="hl">auto_increment</td></tr>
+    <tr><td>BOARD_TITLE</td><td>varchar(30)</td><td>YES</td><td></td><td>NULL</td><td></td></tr>
+    <tr><td>BOARD_CONTENT</td><td>varchar(500)</td><td>YES</td><td></td><td>NULL</td><td></td></tr>
+    <tr><td>REGISTER_ID</td><td>varchar(20)</td><td>YES</td><td></td><td>NULL</td><td></td></tr>
+    <tr><td>REGISTER_DATE</td><td>datetime</td><td>YES</td><td></td><td>CURRENT_TIMESTAMP</td><td>DEFAULT_GENERATED</td></tr>
+    <tr><td>UPDATER_ID</td><td>varchar(20)</td><td>YES</td><td></td><td>NULL</td><td></td></tr>
+    <tr><td>UPDATER_DATE</td><td>datetime</td><td>YES</td><td></td><td>CURRENT_TIMESTAMP</td><td>DEFAULT_GENERATED</td></tr>
+  </table>
+  <div class="box tip"><b class="t">결과 읽는 법</b><code>Null = NO</code>는 반드시 값이 있어야 한다는 뜻, <code>Key = PRI</code>는 기본키라는 뜻입니다.</div>
+</section>
+
+<!-- 8 -->
+<section id="s8">
+  <h2><span class="num">8</span><span>실습 ③ <span class="C">C</span>reate · 리뷰 작성하기 (INSERT)</span></h2>
+  <p class="lead">수박을 구매한 고객 다섯 명이 리뷰를 남깁니다. 리뷰 작성 버튼을 누를 때마다 아래 SQL이 한 번씩 실행된다고 생각하세요.</p>
+  <h3>기본 문법</h3>
+  <div class="codebox"><button class="copy">복사</button><pre><span class="k">INSERT INTO</span> 테이블명 (컬럼1, 컬럼2, ...) <span class="k">VALUES</span> (값1, 값2, ...);</pre></div>
+  <p>컬럼 목록과 값 목록은 <b>순서와 개수가 정확히 일치</b>해야 합니다.</p>
+
+  <div class="codebox"><button class="copy">복사</button><pre><span class="c">-- 공룡, 공룡5 고객의 리뷰 작성</span>
+<span class="k">INSERT INTO</span> board (BOARD_TITLE, BOARD_CONTENT, REGISTER_ID) <span class="k">VALUES</span> (<span class="s">'수박'</span>,  <span class="s">'수박이 신선해요'</span>, <span class="s">'공룡'</span>);
+<span class="k">INSERT INTO</span> board (BOARD_TITLE, BOARD_CONTENT, REGISTER_ID) <span class="k">VALUES</span> (<span class="s">'수박2'</span>, <span class="s">'수박이 신선해요'</span>, <span class="s">'공룡'</span>);
+<span class="k">INSERT INTO</span> board (BOARD_TITLE, BOARD_CONTENT, REGISTER_ID) <span class="k">VALUES</span> (<span class="s">'수박5'</span>, <span class="s">'수박이 신선해요'</span>, <span class="s">'공룡5'</span>);
+
+<span class="c">-- 배송 문제를 겪은 사슴, 토끼 고객의 리뷰 작성</span>
+<span class="k">INSERT INTO</span> board (BOARD_TITLE, BOARD_CONTENT, REGISTER_ID) <span class="k">VALUES</span> (<span class="s">'수박이 안와요'</span>, <span class="s">'3일이나 기다렸어요'</span>, <span class="s">'사슴'</span>);
+<span class="k">INSERT INTO</span> board (BOARD_TITLE, BOARD_CONTENT, REGISTER_ID) <span class="k">VALUES</span> (<span class="s">'파손'</span>,         <span class="s">'수박이 깨져서 왔어요'</span>, <span class="s">'토끼'</span>);
+
+<span class="c">-- 작업 확정 (MySQL은 기본이 자동 커밋이라 생략해도 저장됩니다)</span>
+<span class="k">COMMIT</span>;</pre></div>
+
+  <div class="box tip"><b class="t">BOARD_ID와 날짜는 왜 안 넣었을까?</b><code>BOARD_ID</code>는 <code>AUTO_INCREMENT</code>로 1, 2, 3… 자동으로 채워지고, <code>REGISTER_DATE</code>와 <code>UPDATER_DATE</code>는 <code>DEFAULT CURRENT_TIMESTAMP</code>로 현재 시각이 자동 입력됩니다. 쇼핑몰에서도 리뷰 번호와 작성 시각은 고객이 직접 입력하지 않죠.</div>
+
+  <div class="box note"><b class="t">COMMIT과 자동 커밋</b><b>트랜잭션</b>은 “한 덩어리로 처리할 작업 단위”입니다. <code>COMMIT</code>은 작업을 DB에 영구 확정하고, <code>ROLLBACK</code>은 확정 전 상태로 되돌립니다. MySQL은 기본값이 <b>autocommit = ON</b>이라 문장 하나를 실행할 때마다 자동으로 COMMIT됩니다.</div>
+
+  <p>실행 후 board 테이블에는 이렇게 저장됩니다. (날짜는 실행한 시각에 따라 다릅니다.)</p>
+  <table class="result">
+    <tr><th>BOARD_ID</th><th>BOARD_TITLE</th><th>BOARD_CONTENT</th><th>REGISTER_ID</th><th>REGISTER_DATE</th></tr>
+    <tr class="new"><td>1</td><td>수박</td><td>수박이 신선해요</td><td>공룡</td><td>2026-12-20 14:30:00</td></tr>
+    <tr class="new"><td>2</td><td>수박2</td><td>수박이 신선해요</td><td>공룡</td><td>2026-12-20 14:30:00</td></tr>
+    <tr class="new"><td>3</td><td>수박5</td><td>수박이 신선해요</td><td>공룡5</td><td>2026-12-20 14:30:00</td></tr>
+    <tr class="new"><td>4</td><td>수박이 안와요</td><td>3일이나 기다렸어요</td><td>사슴</td><td>2026-12-20 14:30:00</td></tr>
+    <tr class="new"><td>5</td><td>파손</td><td>수박이 깨져서 왔어요</td><td>토끼</td><td>2026-12-20 14:30:00</td></tr>
+  </table>
+  <div class="box warn"><b class="t">자주 나는 오류</b>
+    <ul style="margin:4px 0 0">
+      <li><code>Column count doesn't match value count</code> → 컬럼 개수와 값 개수가 다름</li>
+      <li><code>Data too long for column 'BOARD_TITLE'</code> → 제목이 30자를 넘음</li>
+      <li><code>Unknown column</code> → 컬럼 이름 오타</li>
+    </ul></div>
+</section>
+
+<!-- 9 -->
+<section id="s9">
+  <h2><span class="num">9</span><span>실습 ④ <span class="R">R</span>ead · 리뷰 조회하기 (SELECT)</span></h2>
+  <p class="lead">상품 페이지를 열면 리뷰 전체를 보여 주고, 판매자는 특정 리뷰를 검색하기도 합니다.</p>
+  <h3>기본 문법</h3>
+  <div class="codebox"><button class="copy">복사</button><pre><span class="k">SELECT</span> 컬럼1, 컬럼2 <span class="k">FROM</span> 테이블명 <span class="k">WHERE</span> 조건;
+<span class="c">-- *(애스터리스크) = 모든 컬럼</span></pre></div>
+
+  <h3>전체 리뷰 보기</h3>
+  <div class="codebox"><button class="copy">복사</button><pre><span class="k">SELECT</span> * <span class="k">FROM</span> board;
+
+<span class="c">-- 필요한 컬럼만 골라서 보기 (화면에 제목, 작성자만 보여 줄 때)</span>
+<span class="k">SELECT</span> BOARD_TITLE, REGISTER_ID <span class="k">FROM</span> board;</pre></div>
+
+  <h3>조건으로 찾기: WHERE</h3>
+  <div class="codebox"><button class="copy">복사</button><pre><span class="c">-- 1번 리뷰 상세 보기</span>
+<span class="k">SELECT</span> * <span class="k">FROM</span> board <span class="k">WHERE</span> BOARD_ID = 1;
+
+<span class="c">-- 제목이 '파손'인 리뷰 찾기 (판매자가 파손 신고를 확인)</span>
+<span class="k">SELECT</span> * <span class="k">FROM</span> board <span class="k">WHERE</span> BOARD_TITLE = <span class="s">'파손'</span>;
+
+<span class="c">-- 작성자가 '사슴'인 리뷰 찾기 (내가 쓴 리뷰 모아 보기)</span>
+<span class="k">SELECT</span> * <span class="k">FROM</span> board <span class="k">WHERE</span> REGISTER_ID = <span class="s">'사슴'</span>;</pre></div>
+
+  <h3>범위로 찾기: BETWEEN, 비교 연산자</h3>
+  <div class="codebox"><button class="copy">복사</button><pre><span class="c">-- BOARD_ID가 1부터 3까지인 리뷰 (1과 3 모두 포함)</span>
+<span class="k">SELECT</span> * <span class="k">FROM</span> board <span class="k">WHERE</span> BOARD_ID <span class="k">BETWEEN</span> 1 <span class="k">AND</span> 3;
+
+<span class="c">-- 위와 같은 결과</span>
+<span class="k">SELECT</span> * <span class="k">FROM</span> board <span class="k">WHERE</span> BOARD_ID &gt;= 1 <span class="k">AND</span> BOARD_ID &lt;= 3;</pre></div>
+  <table>
+    <tr><th>연산자</th><th>의미</th><th>연산자</th><th>의미</th></tr>
+    <tr><td><code>=</code></td><td>같다</td><td><code>&lt;&gt;</code>, <code>!=</code></td><td>같지 않다</td></tr>
+    <tr><td><code>&gt;</code>, <code>&gt;=</code></td><td>크다, 크거나 같다</td><td><code>&lt;</code>, <code>&lt;=</code></td><td>작다, 작거나 같다</td></tr>
+    <tr><td><code>AND</code></td><td>두 조건 모두 참</td><td><code>OR</code></td><td>둘 중 하나라도 참</td></tr>
+  </table>
+
+  <h3>글자 일부로 찾기: LIKE (리뷰 검색창)</h3>
+  <div class="codebox"><button class="copy">복사</button><pre><span class="c">-- 작성자 ID에 '5'가 들어간 리뷰</span>
+<span class="k">SELECT</span> * <span class="k">FROM</span> board <span class="k">WHERE</span> REGISTER_ID <span class="k">LIKE</span> <span class="s">'%5%'</span>;
+
+<span class="c">-- 내용이 '3'으로 시작하는 리뷰</span>
+<span class="k">SELECT</span> * <span class="k">FROM</span> board <span class="k">WHERE</span> BOARD_CONTENT <span class="k">LIKE</span> <span class="s">'3%'</span>;
+
+<span class="c">-- 작성자 ID가 '공'으로 시작하는 리뷰 (공룡, 공룡5 …)</span>
+<span class="k">SELECT</span> * <span class="k">FROM</span> board <span class="k">WHERE</span> REGISTER_ID <span class="k">LIKE</span> <span class="s">'공%'</span>;</pre></div>
+  <table>
+    <tr><th>패턴</th><th>의미</th><th>예: '공룡5'와 일치?</th></tr>
+    <tr><td><code>'공%'</code></td><td>‘공’으로 <b>시작</b></td><td>✅</td></tr>
+    <tr><td><code>'%5'</code></td><td>‘5’로 <b>끝남</b></td><td>✅</td></tr>
+    <tr><td><code>'%룡%'</code></td><td>어디든 ‘룡’ <b>포함</b></td><td>✅</td></tr>
+    <tr><td><code>'공_'</code></td><td>‘공’ + 정확히 1글자</td><td>❌ (3글자라서)</td></tr>
+  </table>
+  <p><code>%</code>는 “0글자 이상 아무거나”, <code>_</code>는 “정확히 1글자”입니다.</p>
+  <p><b>예상 결과</b> · <code>REGISTER_ID LIKE '공%'</code></p>
+  <table class="result">
+    <tr><th>BOARD_ID</th><th>BOARD_TITLE</th><th>BOARD_CONTENT</th><th>REGISTER_ID</th></tr>
+    <tr><td>1</td><td>수박</td><td>수박이 신선해요</td><td class="hl">공룡</td></tr>
+    <tr><td>2</td><td>수박2</td><td>수박이 신선해요</td><td class="hl">공룡</td></tr>
+    <tr><td>3</td><td>수박5</td><td>수박이 신선해요</td><td class="hl">공룡5</td></tr>
+  </table>
+</section>
+
+<!-- 10 -->
+<section id="s10">
+  <h2><span class="num">10</span><span>실습 ⑤ <span class="U">U</span>pdate · 리뷰 수정하기 (UPDATE)</span></h2>
+  <p class="lead">고객이 자기 리뷰의 [수정] 버튼을 눌렀습니다. 어떤 리뷰를 고칠지 <b>WHERE로 정확히 지정</b>하는 것이 핵심입니다.</p>
+  <h3>기본 문법</h3>
+  <div class="codebox"><button class="copy">복사</button><pre><span class="k">UPDATE</span> 테이블명
+<span class="k">SET</span> 컬럼1 = 새값1, 컬럼2 = 새값2
+<span class="k">WHERE</span> 조건;</pre></div>
+
+  <div class="codebox"><button class="copy">복사</button><pre><span class="c">-- 1번 리뷰: 공룡 고객이 제목과 내용을 수정</span>
+<span class="k">UPDATE</span> board
+<span class="k">SET</span> BOARD_TITLE = <span class="s">'수박말고 생선'</span>, BOARD_CONTENT = <span class="s">'생선은 어디서 팔아요?'</span>
+<span class="k">WHERE</span> BOARD_ID = 1;
+
+<span class="c">-- 4번 리뷰: 제목, 내용, 작성자 ID까지 수정</span>
+<span class="k">UPDATE</span> board
+<span class="k">SET</span> BOARD_TITLE = <span class="s">'수박말고 멜론'</span>, BOARD_CONTENT = <span class="s">'멜론도 먹고싶어요'</span>, REGISTER_ID = <span class="s">'공룡할아버지'</span>
+<span class="k">WHERE</span> BOARD_ID = 4;
+
+<span class="c">-- 공룡5 고객의 3번 리뷰 수정 (작성자 + 번호 두 조건으로 정확히 지정)</span>
+<span class="k">UPDATE</span> board
+<span class="k">SET</span> BOARD_TITLE = <span class="s">'우왕'</span>, BOARD_CONTENT = <span class="s">'내수박은 어디에 있나?'</span>
+<span class="k">WHERE</span> REGISTER_ID = <span class="s">'공룡5'</span> <span class="k">AND</span> BOARD_ID = 3;
+
+<span class="c">-- 결과 확인</span>
+<span class="k">SELECT</span> * <span class="k">FROM</span> board;</pre></div>
+  <table class="result">
+    <tr><th>BOARD_ID</th><th>BOARD_TITLE</th><th>BOARD_CONTENT</th><th>REGISTER_ID</th></tr>
+    <tr><td>1</td><td class="hl">수박말고 생선</td><td class="hl">생선은 어디서 팔아요?</td><td>공룡</td></tr>
+    <tr><td>2</td><td>수박2</td><td>수박이 신선해요</td><td>공룡</td></tr>
+    <tr><td>3</td><td class="hl">우왕</td><td class="hl">내수박은 어디에 있나?</td><td>공룡5</td></tr>
+    <tr><td>4</td><td class="hl">수박말고 멜론</td><td class="hl">멜론도 먹고싶어요</td><td class="hl">공룡할아버지</td></tr>
+    <tr><td>5</td><td>파손</td><td>수박이 깨져서 왔어요</td><td>토끼</td></tr>
+  </table>
+  <div class="box warn"><b class="t">WHERE를 빼먹으면?</b><code>UPDATE board SET BOARD_TITLE = '우왕';</code> → <b>모든 리뷰의 제목이 ‘우왕’으로</b> 바뀝니다. 실제 서비스에서 이런 실수를 하면 수만 건의 리뷰가 한 번에 망가집니다. UPDATE를 실행하기 전에 같은 WHERE 조건으로 <code>SELECT</code>를 먼저 실행해, 바뀔 행이 맞는지 확인하는 습관을 들이세요.</div>
+  <div class="box tip"><b class="t">실무에서는</b>수정할 때 <code>UPDATER_ID</code>와 <code>UPDATER_DATE = NOW()</code>도 함께 바꿔서 누가 언제 고쳤는지 기록합니다.<br>
+  <code>UPDATE board SET BOARD_CONTENT = '...', UPDATER_ID = '공룡', UPDATER_DATE = NOW() WHERE BOARD_ID = 1;</code></div>
+</section>
+
+<!-- 11 -->
+<section id="s11">
+  <h2><span class="num">11</span><span>실습 ⑥ <span class="D">D</span>elete · 리뷰 삭제하기 (DELETE)</span></h2>
+  <p class="lead">고객이 [삭제] 버튼을 누르거나, 관리자가 부적절한 리뷰를 지웁니다. 삭제는 되돌리기 어려우므로 가장 신중해야 하는 작업입니다.</p>
+  <h3>기본 문법</h3>
+  <div class="codebox"><button class="copy">복사</button><pre><span class="k">DELETE FROM</span> 테이블명 <span class="k">WHERE</span> 조건;</pre></div>
+
+  <div class="codebox"><button class="copy">복사</button><pre><span class="c">-- 1번 리뷰 삭제 (수박이 아니라 생선 이야기라 관리자가 삭제)</span>
+<span class="k">DELETE FROM</span> board <span class="k">WHERE</span> BOARD_ID = 1;
+
+<span class="c">-- 토끼 고객의 '파손' 리뷰 삭제 (보상 처리 완료) — 제목 + 기본키로 정확히 지정</span>
+<span class="k">DELETE FROM</span> board <span class="k">WHERE</span> BOARD_TITLE = <span class="s">'파손'</span> <span class="k">AND</span> BOARD_ID = 5;
+
+<span class="k">SELECT</span> * <span class="k">FROM</span> board;</pre></div>
+  <table class="result">
+    <tr><th>BOARD_ID</th><th>BOARD_TITLE</th><th>BOARD_CONTENT</th><th>REGISTER_ID</th></tr>
+    <tr class="del"><td>1</td><td>수박말고 생선</td><td>생선은 어디서 팔아요?</td><td>공룡</td></tr>
+    <tr><td>2</td><td>수박2</td><td>수박이 신선해요</td><td>공룡</td></tr>
+    <tr><td>3</td><td>우왕</td><td>내수박은 어디에 있나?</td><td>공룡5</td></tr>
+    <tr><td>4</td><td>수박말고 멜론</td><td>멜론도 먹고싶어요</td><td>공룡할아버지</td></tr>
+    <tr class="del"><td>5</td><td>파손</td><td>수박이 깨져서 왔어요</td><td>토끼</td></tr>
+  </table>
+
+  <h3>안전 모드(Safe Update Mode)</h3>
+  <p>이번에는 기본키 없이 제목만으로 지워 봅시다.</p>
+  <div class="codebox"><button class="copy">복사</button><pre><span class="k">DELETE FROM</span> board <span class="k">WHERE</span> BOARD_TITLE = <span class="s">'우왕'</span>;</pre></div>
+  <div class="box warn"><b class="t">Error Code: 1175</b>You are using safe update mode and you tried to update a table without a WHERE that uses a KEY column.<br><br>
+  MySQL Workbench는 기본적으로 <b>안전 모드</b>가 켜져 있습니다. WHERE 절에 <b>기본키(또는 인덱스) 컬럼</b>이 없으면 UPDATE·DELETE를 막아서, 실수로 많은 행을 지우는 사고를 예방합니다.</div>
+  <p>해결 방법은 두 가지입니다.</p>
+  <div class="codebox"><button class="copy">복사</button><pre><span class="c">-- 방법 1 (권장): WHERE에 기본키 조건을 함께 쓴다</span>
+<span class="k">DELETE FROM</span> board <span class="k">WHERE</span> BOARD_TITLE = <span class="s">'우왕'</span> <span class="k">AND</span> BOARD_ID = 3;
+
+<span class="c">-- 방법 2: 잠깐 안전 모드를 끄고, 작업 후 반드시 다시 켠다</span>
+<span class="k">SET</span> SQL_SAFE_UPDATES = 0;   <span class="c">-- 0 = OFF</span>
+<span class="k">DELETE FROM</span> board <span class="k">WHERE</span> REGISTER_ID = <span class="s">'공룡할아버지'</span>;
+<span class="k">SET</span> SQL_SAFE_UPDATES = 1;   <span class="c">-- 1 = ON (다시 켜기!)</span></pre></div>
+
+  <h3>여러 개 한 번에 / 전체 삭제</h3>
+  <div class="codebox"><button class="copy">복사</button><pre><span class="c">-- 지금까지 따라 했다면 남은 리뷰는 2번 하나뿐입니다. SELECT * FROM board; 로 확인!</span>
+
+<span class="c">-- BOARD_ID가 1 또는 2인 리뷰 삭제 (IN = 목록 중 하나)</span>
+<span class="c">-- 1번은 이미 지워져서 2번만 삭제 → 1 row(s) affected</span>
+<span class="k">DELETE FROM</span> board <span class="k">WHERE</span> BOARD_ID <span class="k">IN</span> (1, 2);
+
+<span class="c">-- 범위 삭제 (기본키 조건이라 안전 모드에서도 실행됨)</span>
+<span class="c">-- 지울 행이 없으면 오류가 아니라 0 row(s) affected 로 끝납니다</span>
+<span class="k">DELETE FROM</span> board <span class="k">WHERE</span> BOARD_ID <span class="k">BETWEEN</span> 1 <span class="k">AND</span> 8;
+
+<span class="c">-- 전체 리뷰 삭제 (테이블 구조는 남고 데이터만 삭제)</span>
+<span class="c">-- WHERE가 없으므로 안전 모드에서는 1175 오류 → 꺼야 실행됨</span>
+<span class="k">SET</span> SQL_SAFE_UPDATES = 0;
+<span class="k">DELETE FROM</span> board;
+<span class="k">SET</span> SQL_SAFE_UPDATES = 1;</pre></div>
+
+  <h3>DELETE · TRUNCATE · DROP 비교</h3>
+  <table>
+    <tr><th></th><th>DELETE FROM board</th><th>TRUNCATE TABLE board</th><th>DROP TABLE board</th></tr>
+    <tr><td>분류</td><td>DML</td><td>DDL</td><td>DDL</td></tr>
+    <tr><td>지우는 것</td><td>데이터 (조건 가능)</td><td>데이터 전체</td><td><b>테이블 자체</b></td></tr>
+    <tr><td>테이블 구조</td><td>남음</td><td>남음</td><td>사라짐</td></tr>
+    <tr><td>속도</td><td>한 줄씩 → 느림</td><td>한 번에 → 빠름</td><td>빠름</td></tr>
+    <tr><td>ROLLBACK</td><td>트랜잭션 안에서 가능</td><td>MySQL에서는 불가</td><td>불가</td></tr>
+    <tr><td>AUTO_INCREMENT</td><td>이어서 증가 (6, 7…)</td><td><b>1로 초기화</b></td><td>—</td></tr>
+  </table>
+  <div class="box tip"><b class="t">실무 이야기: 진짜로 지울까?</b>쇼핑몰은 리뷰를 실제로 지우지 않는 경우가 많습니다. <code>IS_DELETED</code> 같은 컬럼을 두고 값만 바꿔 화면에서 숨기는 방식을 <b>소프트 삭제(Soft Delete)</b>라고 합니다. 분쟁이 생겼을 때 기록을 확인할 수 있기 때문입니다.</div>
+</section>
+
+<!-- 12 -->
+<section id="s12">
+  <h2><span class="num">12</span>실습 ⑦ 정리하기 (DROP DATABASE)</h2>
+  <p class="lead">실습이 끝나면 DB를 통째로 지울 수 있습니다. 안의 테이블과 데이터가 <b>모두</b> 사라집니다.</p>
+  <div class="codebox"><button class="copy">복사</button><pre><span class="c">-- 있으면 삭제 (없어도 오류 없음)</span>
+<span class="k">DROP DATABASE IF EXISTS</span> watermelon;
+
+<span class="c">-- 그냥 DROP: 없는 DB를 지우려 하면 ERROR 1008 발생</span>
+<span class="c">-- DROP DATABASE watermelon;</span></pre></div>
+  <div class="box warn"><b class="t">절대 주의</b><code>DROP</code>은 휴지통이 없습니다. 회사 서버에서는 절대 연습 삼아 실행하지 마세요. 다음 시간에도 이 DB를 쓸 예정이라면 지금은 실행하지 않아도 됩니다.</div>
+</section>
+
+<!-- 13 -->
+<section id="s13">
+  <h2><span class="num">13</span>생성형 AI와 함께 SQL 쓰기</h2>
+  <p class="lead">ChatGPT, Claude 같은 AI에게 SQL을 부탁하면 금방 만들어 줍니다. 하지만 <b>그 SQL이 맞는지 판단하는 것은 여러분의 몫</b>입니다. 오늘 배운 개념이 바로 그 판단 기준입니다.</p>
+  <h3>좋은 프롬프트 예시</h3>
+  <div class="codebox"><button class="copy">복사</button><pre>MySQL 8을 사용하고 있어.
+테이블 구조는 아래와 같아.
+board(BOARD_ID INT PK AUTO_INCREMENT, BOARD_TITLE VARCHAR(30),
+      BOARD_CONTENT VARCHAR(500), REGISTER_ID VARCHAR(20),
+      REGISTER_DATE DATETIME, UPDATER_ID VARCHAR(20), UPDATER_DATE DATETIME)
+
+작성자 ID가 '공'으로 시작하는 리뷰 중에서 내용에 '신선'이 들어간 것만
+조회하는 SELECT 문을 작성해 줘. 각 구문이 하는 일도 주석으로 달아 줘.</pre></div>
+  <div class="grid2">
+    <div class="card"><h4>✅ 프롬프트에 넣을 것</h4>
+      <ul><li>DBMS 종류와 버전 (MySQL 8)</li><li>테이블 이름과 컬럼, 타입</li><li>원하는 결과를 구체적으로</li><li>설명(주석) 요청</li></ul></div>
+    <div class="card"><h4>🔍 AI 답변을 받고 확인할 것</h4>
+      <ul><li>테이블·컬럼 이름이 실제와 같은가?</li><li>UPDATE/DELETE에 WHERE가 있는가?</li><li>먼저 SELECT로 결과를 확인했는가?</li><li>실제 개인정보·비밀번호를 붙여 넣지 않았는가?</li></ul></div>
+  </div>
+  <div class="box ai"><b class="t">기억하세요</b>AI는 그럴듯하지만 틀린 SQL을 자신 있게 내놓기도 합니다(존재하지 않는 컬럼, 다른 DBMS 문법 등). 특히 <code>DELETE</code>, <code>DROP</code>이 포함된 답변은 한 줄씩 직접 읽고 이해한 뒤에 실행하세요.</div>
+</section>
+
+<!-- 14 -->
+<section id="s14">
+  <h2><span class="num">14</span>연습 문제</h2>
+  <p class="lead">아래 문제를 먼저 직접 풀어 본 뒤 정답을 열어 확인하세요. 문제를 풀기 전에 데이터를 처음 상태(리뷰 5건)로 되돌려 두세요.</p>
+  <div class="box note"><b class="t">처음 상태로 되돌리는 방법</b>
+    12장에서 DB를 삭제했다면 6장 → 7장 → 8장 순서로 다시 실행합니다.<br>
+    DB가 남아 있다면 <code>USE watermelon;</code>을 실행한 뒤 7장(<code>DROP TABLE IF EXISTS</code> → <code>CREATE TABLE</code>)과 8장(INSERT 5건)만 다시 실행하면 됩니다.<br>
+    이미 있는 DB에 6장의 <code>CREATE DATABASE</code>를 다시 실행하면 ERROR 1007이 나니 주의하세요.</div>
+
+  <details><summary>Q1. 개념 · DDL과 DML의 차이를 쇼핑몰 리뷰 예시로 설명해 보세요.</summary>
+    <p>DDL은 <b>구조</b>를 다룹니다. 리뷰 테이블을 만들거나(<code>CREATE TABLE</code>) 지우는(<code>DROP TABLE</code>) 것이 DDL입니다. DML은 그 테이블 안의 <b>데이터</b>를 다룹니다. 리뷰를 쓰고(<code>INSERT</code>), 보고(<code>SELECT</code>), 고치고(<code>UPDATE</code>), 지우는(<code>DELETE</code>) 것이 DML입니다.</p></details>
+
+  <details><summary>Q2. C · 고객 ‘수달’이 제목 ‘당도 최고’, 내용 ‘아이들이 너무 좋아해요’로 리뷰를 작성했습니다.</summary>
+<div class="codebox"><pre><span class="k">INSERT INTO</span> board (BOARD_TITLE, BOARD_CONTENT, REGISTER_ID)
+<span class="k">VALUES</span> (<span class="s">'당도 최고'</span>, <span class="s">'아이들이 너무 좋아해요'</span>, <span class="s">'수달'</span>);</pre></div></details>
+
+  <details><summary>Q3. R · 내용에 ‘수박’이라는 글자가 들어간 리뷰의 제목과 작성자만 조회하세요.</summary>
+<div class="codebox"><pre><span class="k">SELECT</span> BOARD_TITLE, REGISTER_ID <span class="k">FROM</span> board <span class="k">WHERE</span> BOARD_CONTENT <span class="k">LIKE</span> <span class="s">'%수박%'</span>;</pre></div></details>
+
+  <details><summary>Q4. R · BOARD_ID가 2 이상 4 이하인 리뷰를 BETWEEN을 쓰지 않고 조회하세요.</summary>
+<div class="codebox"><pre><span class="k">SELECT</span> * <span class="k">FROM</span> board <span class="k">WHERE</span> BOARD_ID &gt;= 2 <span class="k">AND</span> BOARD_ID &lt;= 4;</pre></div></details>
+
+  <details><summary>Q5. U · 2번 리뷰의 내용을 ‘두 번째 구매도 만족해요’로 바꾸고, 수정자를 ‘공룡’, 수정일을 현재 시각으로 기록하세요.</summary>
+<div class="codebox"><pre><span class="k">UPDATE</span> board
+<span class="k">SET</span> BOARD_CONTENT = <span class="s">'두 번째 구매도 만족해요'</span>, UPDATER_ID = <span class="s">'공룡'</span>, UPDATER_DATE = <span class="k">NOW</span>()
+<span class="k">WHERE</span> BOARD_ID = 2;</pre></div></details>
+
+  <details><summary>Q6. D · 안전 모드를 끄지 않고 ‘사슴’ 고객의 4번 리뷰를 삭제하세요.</summary>
+<div class="codebox"><pre><span class="k">DELETE FROM</span> board <span class="k">WHERE</span> REGISTER_ID = <span class="s">'사슴'</span> <span class="k">AND</span> BOARD_ID = 4;</pre></div>
+  <p>WHERE에 기본키 <code>BOARD_ID</code>가 포함되어 있으므로 안전 모드를 통과합니다.</p></details>
+
+  <details><summary>Q7. 생각해 보기 · 다음 SQL을 실행하면 어떤 일이 생길까요? <code>UPDATE board SET REGISTER_ID = '토끼';</code></summary>
+    <p>안전 모드가 켜져 있으면 Error 1175로 막힙니다. 안전 모드가 꺼져 있으면 <b>모든 리뷰의 작성자가 ‘토끼’로</b> 바뀝니다. WHERE가 없기 때문입니다.</p></details>
+
+  <details><summary>Q8. 생각해 보기 · 리뷰를 DELETE로 모두 지운 뒤 새 리뷰를 INSERT하면 BOARD_ID는 몇 번부터 시작할까요? TRUNCATE로 지웠다면요?</summary>
+    <p>DELETE로 지우면 AUTO_INCREMENT 값은 그대로라서 <b>마지막 번호 다음</b>(예: 6)부터 시작합니다. TRUNCATE로 지우면 <b>1부터</b> 다시 시작합니다.</p></details>
+</section>
+
+<!-- 15 -->
+<section id="s15">
+  <h2><span class="num">15</span>체크리스트 · 다음 단계</h2>
+  <h3>오늘 배운 것, 스스로 설명할 수 있나요?</h3>
+  <ul class="check">
+    <li>DB, DBMS, RDBMS, SQL의 차이</li>
+    <li>테이블, 행, 열, 기본키의 의미</li>
+    <li>DDL과 DML의 차이</li>
+    <li><code>utf8mb4</code>를 쓰는 이유</li>
+    <li><code>AUTO_INCREMENT</code>, <code>DEFAULT CURRENT_TIMESTAMP</code>가 하는 일</li>
+    <li>INSERT / SELECT / UPDATE / DELETE 기본 문법</li>
+    <li>WHERE, LIKE(<code>%</code>, <code>_</code>), BETWEEN, IN 사용법</li>
+    <li>UPDATE·DELETE에서 WHERE가 중요한 이유와 안전 모드</li>
+    <li>DELETE, TRUNCATE, DROP의 차이</li>
+  </ul>
+  <h3>한 장 요약</h3>
+  <div class="codebox"><button class="copy">복사</button><pre><span class="k">CREATE DATABASE</span> db명 <span class="k">CHARACTER SET</span> utf8mb4 <span class="k">COLLATE</span> utf8mb4_unicode_ci;
+<span class="k">USE</span> db명;
+<span class="k">CREATE TABLE</span> 테이블 ( 컬럼 타입 제약조건, ... );
+<span class="k">DESC</span> 테이블;
+
+<span class="k">INSERT INTO</span> 테이블 (컬럼, ...) <span class="k">VALUES</span> (값, ...);    <span class="c">-- C</span>
+<span class="k">SELECT</span> 컬럼 <span class="k">FROM</span> 테이블 <span class="k">WHERE</span> 조건;                <span class="c">-- R</span>
+<span class="k">UPDATE</span> 테이블 <span class="k">SET</span> 컬럼 = 값 <span class="k">WHERE</span> 조건;              <span class="c">-- U (WHERE 필수!)</span>
+<span class="k">DELETE FROM</span> 테이블 <span class="k">WHERE</span> 조건;                      <span class="c">-- D (WHERE 필수!)</span>
+
+<span class="k">DROP DATABASE IF EXISTS</span> db명;</pre></div>
+  <h3>다음 단계 (Step 2 예고)</h3>
+  <p>테이블 이름을 바꾸고(<code>RENAME TABLE</code>), 컬럼을 고치는(<code>ALTER TABLE ... CHANGE</code>) 방법을 배우고, 리뷰를 최신순으로 정렬(<code>ORDER BY</code>)하거나 개수를 세는(<code>COUNT</code>) 등 쇼핑몰에 꼭 필요한 조회 기능으로 넘어갑니다.</p>
+</section>
+
+<nav class="site-pager" aria-label="이전 다음 문서"><a class="prev" href="step0-overview.html"><small>← 이전</small><b>Step 0 · 데이터베이스 큰 그림</b></a><a class="next" href="step2-join.html"><small>다음 →</small><b>Step 2 · dino의 쇼핑 · 정규화 & JOIN</b></a></nav>
+<footer>MySQL Step 1 · 수박 상품 리뷰로 배우는 DB &amp; CRUD</footer>
+</main>
+</div>
+
+<script>
+document.querySelectorAll('.copy').forEach(function(btn){
+  btn.addEventListener('click', function(){
+    var text = btn.parentElement.querySelector('pre').innerText;
+    var done = function(){ btn.textContent='복사됨'; setTimeout(function(){btn.textContent='복사';},1200); };
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(text).then(done, function(){ fallback(text); done(); });
+    } else { fallback(text); done(); }
+  });
+});
+/* 스크롤 위치에 맞춰 왼쪽 목차 강조 */
+(function(){
+  var nav = document.querySelector('nav.toc');
+  var links = Array.prototype.slice.call(nav.querySelectorAll('a[href^="#"]'));
+  var sections = links.map(function(a){ return document.querySelector(a.getAttribute('href')); });
+  var bar = document.getElementById('progressBar');
+  var current = -1;
+
+  function update(){
+    var offset = window.innerHeight * 0.3;
+    var idx = 0;
+    for (var i = 0; i < sections.length; i++){
+      if (sections[i] && sections[i].getBoundingClientRect().top - offset <= 0) idx = i;
+    }
+    var doc = document.documentElement;
+    var maxScroll = doc.scrollHeight - window.innerHeight;
+    if (maxScroll > 0 && window.scrollY >= maxScroll - 4) idx = sections.length - 1;
+    if (bar) bar.style.width = (maxScroll > 0 ? Math.min(100, window.scrollY / maxScroll * 100) : 0) + '%';
+    if (idx === current) return;
+    current = idx;
+    links.forEach(function(a, i){
+      a.classList.toggle('active', i === idx);
+      a.classList.toggle('done', i < idx);
+      if (i === idx) a.setAttribute('aria-current', 'true'); else a.removeAttribute('aria-current');
+    });
+    /* 목차가 길어 가려질 때 현재 항목이 보이도록 목차만 스크롤 */
+    var a = links[idx];
+    if (nav.scrollHeight > nav.clientHeight){
+      var top = a.offsetTop, bottom = top + a.offsetHeight;
+      if (top < nav.scrollTop + 60) nav.scrollTop = top - 60;
+      else if (bottom > nav.scrollTop + nav.clientHeight - 60) nav.scrollTop = bottom - nav.clientHeight + 60;
+    }
+  }
+  var ticking = false;
+  window.addEventListener('scroll', function(){
+    if (!ticking){ ticking = true; requestAnimationFrame(function(){ ticking = false; update(); }); }
+  }, {passive:true});
+  window.addEventListener('resize', update);
+  window.addEventListener('hashchange', update);
+  update();
+})();
+
+function fallback(t){
+  var ta=document.createElement('textarea'); ta.value=t; document.body.appendChild(ta); ta.select();
+  try{document.execCommand('copy');}catch(e){} document.body.removeChild(ta);
+}
+</script>
+</body>
+</html>
